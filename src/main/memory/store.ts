@@ -120,6 +120,44 @@ export function clearMemories(): void {
   persist([]);
 }
 
+export const MEMORY_COMPACT_MIN_ITEMS = 30;
+export const MEMORY_COMPACT_MAX_CHARS = 2800;
+
+/** Whether the memory store has grown large enough to warrant automatic compaction. */
+export function shouldCompactMemories(): boolean {
+  const items = load();
+  if (items.length >= MEMORY_COMPACT_MIN_ITEMS) return true;
+  const totalChars = items.reduce((sum, m) => sum + m.content.length, 0);
+  return totalChars >= MEMORY_COMPACT_MAX_CHARS && items.length > 5;
+}
+
+/** Atomically replace all saved memories with a compacted set. */
+export function replaceMemories(
+  next: Array<{ content: string; category: MemoryCategory }>,
+): MemoryItem[] {
+  const now = new Date().toISOString();
+  const seen = new Set<string>();
+  const items: MemoryItem[] = [];
+  for (const entry of next) {
+    const cleaned = entry.content.trim();
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push({
+      id: randomUUID().slice(0, 8),
+      content: cleaned,
+      category: entry.category,
+      createdAt: now,
+      updatedAt: now,
+    });
+    if (items.length >= MAX_MEMORIES) break;
+  }
+  cache = items;
+  persist(items);
+  return items;
+}
+
 /** Format saved memories for injection into the LLM system prompt. */
 export function formatMemoriesForPrompt(): string {
   const items = listMemories();

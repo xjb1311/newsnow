@@ -1,4 +1,11 @@
-import { stepCountIs, streamText, type LanguageModel, type ModelMessage, type ToolSet } from "ai";
+import {
+  generateText,
+  stepCountIs,
+  streamText,
+  type LanguageModel,
+  type ModelMessage,
+  type ToolSet,
+} from "ai";
 
 // Conversation messages are full ModelMessages so tool calls + tool results are
 // carried across turns (otherwise the model forgets actions it already took and
@@ -104,6 +111,114 @@ function sanitiseError(raw: string): string {
   return firstLine.replace(/\.$/, "") + ".";
 }
 
+const COMPACT_MESSAGE_THRESHOLD = 20;
+const COMPACT_CHAR_THRESHOLD = 16_000;
+const KEEP_RECENT_MESSAGES = 8;
+
+function messageTextLength(m: ModelMessage): number {
+  if (typeof m.content === "string") return m.content.length;
+  if (!Array.isArray(m.content)) return 0;
+  let len = 0;
+  for (const part of m.content) {
+    if (!part || typeof part !== "object") continue;
+    const p = part as Record<string, unknown>;
+    if (typeof p.text === "string") len += p.text.length;
+    else if (p.type === "tool-call") len += JSON.stringify(p.input ?? "").length;
+    else if (p.type === "tool-result" && !hasImage(p.output)) {
+      len += JSON.stringify(p.output ?? "").length;
+    }
+  }
+  return len;
+}
+
+function summarizeMessageForCompact(m: ModelMessage): string {
+  if (typeof m.content === "string") return `${m.role}: ${m.content}`;
+  if (!Array.isArray(m.content)) return "";
+  const parts: string[] = [];
+  for (const part of m.content) {
+    if (!part || typeof part !== "object") continue;
+    const p = part as Record<string, unknown>;
+    if (typeof p.text === "string" && p.text.trim()) {
+      parts.push(p.text.trim());
+    } else if (p.type === "tool-call" && typeof p.toolName === "string") {
+      parts.push(`[called ${p.toolName}]`);
+    } else if (p.type === "tool-result" && typeof p.toolName === "string") {
+      parts.push(
+        hasImage(p.output)
+          ? `[${p.toolName} screenshot]`
+          : `[${p.toolName} result: ${JSON.stringify(p.output).slice(0, 240)}]`,
+      );
+    }
+  }
+  return parts.length > 0 ? `${m.role}: ${parts.join(" ")}` : "";
+}
+
+/**
+ * Automatically compact older conversation turns into a concise summary when
+ * the message list grows past the message-count or character threshold.
+ * Preserves the most recent turns verbatim (never splitting mid tool-call pair).
+ */
+async function compactConversationIfNeeded(
+  messages: ModelMessage[],
+  model: LanguageModel,
+  signal?: AbortSignal,
+): Promise<ModelMessage[]> {
+  const totalChars = messages.reduce((sum, m) => sum + messageTextLength(m), 0);
+  if (
+    messages.length <= COMPACT_MESSAGE_THRESHOLD &&
+    totalChars <= COMPACT_CHAR_THRESHOLD
+  ) {
+    return messages;
+  }
+
+  let splitAt = Math.max(1, messages.length - KEEP_RECENT_MESSAGES);
+  // Avoid starting the kept slice on a `tool` message whose assistant tool-call
+  // would be in the summarized half.
+  while (splitAt > 0 && messages[splitAt]?.role === "tool") {
+    splitAt -= 1;
+  }
+  if (splitAt <= 1) return messages;
+
+  const older = messages.slice(0, splitAt);
+  const recent = messages.slice(splitAt);
+
+  const transcript = older
+    .map(summarizeMessageForCompact)
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 24_000);
+
+  if (!transcript) return recent;
+
+  try {
+    const { text } = await generateText({
+      model,
+      abortSignal: signal,
+      system:
+        "Summarize the earlier part of this conversation into a concise, factual context note (under 200 words). Preserve key user requests, decisions, preferences, and tool outcomes. Match the conversation's language (Chinese/English). Plain text only.",
+      prompt: transcript,
+    });
+    const summary = text.trim();
+    if (!summary) return recent;
+
+    console.log("[opendex chat] auto-compacted history", {
+      before: messages.length,
+      after: recent.length + 1,
+    });
+    return [
+      {
+        role: "user",
+        content: `[Earlier conversation summary — for context only]\n${summary}`,
+      },
+      ...recent,
+    ];
+  } catch (err) {
+    if ((err as Error)?.name === "AbortError") throw err;
+    console.error("[opendex chat] history compaction failed, trimming to recent turns", err);
+    return recent;
+  }
+}
+
 /**
  * Streams the agent's reply as text deltas (via `onDelta`) and resolves with the
  * assistant/tool messages it generated, so the caller can append them to the
@@ -123,19 +238,23 @@ export async function streamChat({
 }: StreamChatOptions): Promise<ModelMessage[]> {
   let capturedError: unknown = null;
 
+  const effectiveMessages = briefing
+    ? messages
+    : await compactConversationIfNeeded(messages, model, signal);
+
   // Debug: exactly what we send to the LLM this turn (system prompt, full
   // conversation, and available tool names). Long strings are truncated.
   console.log("[opendex chat] → request", {
     briefing: !!briefing,
     tools: briefing ? [] : Object.keys(tools ?? {}),
     system,
-    messages: loggable(messages),
+    messages: loggable(effectiveMessages),
   });
 
   const result = streamText({
     model,
     system,
-    messages,
+    messages: effectiveMessages,
     tools: briefing ? undefined : tools,
     stopWhen: stepCountIs(MAX_STEPS),
     // Trim stale screenshots from the context before each step (no-op when

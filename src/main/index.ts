@@ -66,6 +66,7 @@ import {
   listMemories,
   type MemoryCategory,
 } from "./memory/store";
+import { maybeAutoCompactMemories } from "./memory/compact";
 
 // Load a dev .env first; initConfig() then layers the user's saved config on
 // top (config values win; .env remains a fallback for unset secrets).
@@ -589,6 +590,11 @@ function registerIpc() {
       });
       if (!sender.isDestroyed()) {
         sender.send(IPC.chatDone(requestId), responseMessages);
+      }
+      // Fire-and-forget background memory compaction when memories grow past
+      // the threshold — never blocks or slows down the user's voice turn.
+      if (!ac.signal.aborted) {
+        void maybeAutoCompactMemories(model);
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
