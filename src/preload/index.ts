@@ -27,6 +27,7 @@ import type {
   SubscriptionModelsResult,
   SubscriptionProvider,
 } from "../main/agent/llm/cli-subscription";
+import type { MemoryCategory, MemoryItem } from "../main/memory/store";
 
 export interface ChatRequest {
   messages: ChatMessage[];
@@ -209,6 +210,20 @@ const opendex = {
     provider: SubscriptionProvider,
   ): Promise<SubscriptionModelsResult> {
     return ipcRenderer.invoke(IPC.llmSubscriptionModels, provider);
+  },
+
+  /** Personal memory CRUD (local persistent store). */
+  listMemories(): Promise<MemoryItem[]> {
+    return ipcRenderer.invoke(IPC.memoryList);
+  },
+  addMemory(content: string, category?: MemoryCategory): Promise<MemoryItem> {
+    return ipcRenderer.invoke(IPC.memoryAdd, content, category);
+  },
+  deleteMemory(idOrQuery: string): Promise<MemoryItem[]> {
+    return ipcRenderer.invoke(IPC.memoryDelete, idOrQuery);
+  },
+  clearMemories(): Promise<void> {
+    return ipcRenderer.invoke(IPC.memoryClear);
   },
 
   /** Subscribe to the global push-to-talk hotkey. Returns an unsubscribe fn. */

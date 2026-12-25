@@ -1009,10 +1009,44 @@ export function useDex(options: UseDexOptions): UseDexResult {
           void ensureSttEngine(opts.sttProvider, opts.whisperModel).catch(() => {});
         }
 
-        // Fire the proactive greeting on first wake (if enabled), else listen
-        // for a command. In realtime mode "listen for a command" means
-        // "connect a session" — the pending options ride realtimePendingRef
-        // through startMode("command") so its teardown still runs.
+        const pickWakeGreeting = (): string => {
+          const lang = (optionsRef.current.speechLang || "zh-CN").toLowerCase();
+          const pool = lang.startsWith("en")
+            ? ["Yes, I'm here.", "Hi, how can I help?", "Listening."]
+            : ["我在，请说。", "你好，有什么可以帮你？", "在呢，请讲。"];
+          return pool[Math.floor(Math.random() * pool.length)];
+        };
+
+        // Speak a brief acknowledgement on voice wake, then enter command
+        // listening so the user can ask their question right after.
+        const greetThenListen = () => {
+          stopRecognition();
+          stopWakeEngine();
+          modeRef.current = "idle";
+          const greeting = pickWakeGreeting();
+          const tts = ensureTts();
+          spokenFreshRef.current = true;
+          setSpokenCaption(greeting);
+          setStatus("speaking");
+          tts.enqueue(greeting);
+
+          const deadline = Date.now() + 4000;
+          const wait = () => {
+            if (mutedRef.current || modeRef.current !== "idle") return;
+            if (!tts.isSpeaking || Date.now() >= deadline) {
+              startModeRef.current?.("command");
+              return;
+            }
+            setTimeout(wait, 80);
+          };
+          setTimeout(wait, 120);
+        };
+
+        // Fire the proactive greeting on first wake (if enabled), else speak a
+        // short wake acknowledgement and then listen for a command. In realtime
+        // mode "listen for a command" means "connect a session" — the pending
+        // options ride realtimePendingRef through startMode("command") so its
+        // teardown still runs.
         const onWake = () => {
           // A wake detection queued just before mute can fire after the engine
           // was torn down. Ignore it so voice never re-engages while on standby.
@@ -1028,7 +1062,7 @@ export function useDex(options: UseDexOptions): UseDexResult {
             hasBriefedRef.current = true;
             void runCommand("Give me my briefing.", { mode: "briefing" });
           } else {
-            startModeRef.current?.("command");
+            greetThenListen();
           }
         };
 
@@ -1115,7 +1149,7 @@ export function useDex(options: UseDexOptions): UseDexResult {
               stopRecognition();
               void runCommand(trailing);
             } else {
-              startModeRef.current?.("command");
+              greetThenListen();
             }
           }
         };

@@ -58,6 +58,14 @@ import {
 } from "./config/store";
 import type { DeepPartial, OpenDexConfig, SecretName, SttProvider } from "./config/schema";
 import { initAutoUpdater } from "./updater";
+import {
+  addMemory,
+  clearMemories,
+  deleteMemory,
+  formatMemoriesForPrompt,
+  listMemories,
+  type MemoryCategory,
+} from "./memory/store";
 
 // Load a dev .env first; initConfig() then layers the user's saved config on
 // top (config values win; .env remains a fallback for unset secrets).
@@ -540,6 +548,7 @@ function registerIpc() {
       config,
       briefing,
       skillPrompts: briefing ? [] : skillSystemPrompts(config),
+      memoriesPrompt: formatMemoriesForPrompt(),
     });
     const tools = buildToolSet({
       config,
@@ -645,7 +654,12 @@ function registerIpc() {
         sessionId,
         model: config.realtime.model,
         voice: config.realtime.voice,
-        instructions: buildRealtimeInstructions({ config, briefing, skillPrompts }),
+        instructions: buildRealtimeInstructions({
+          config,
+          briefing,
+          skillPrompts,
+          memoriesPrompt: formatMemoriesForPrompt(),
+        }),
         toolDefs: buildRealtimeToolDefs(config),
         tools,
         transcribesInput: modelMeta?.transcribes ?? true,
@@ -729,6 +743,18 @@ function registerIpc() {
     IPC.llmSubscriptionModels,
     (_event, provider: SubscriptionProvider) => listSubscriptionModels(provider),
   );
+
+  // Personal memory (local persistent store).
+  ipcMain.handle(IPC.memoryList, () => listMemories());
+  ipcMain.handle(
+    IPC.memoryAdd,
+    (_event, content: string, category?: MemoryCategory) =>
+      addMemory(content, category),
+  );
+  ipcMain.handle(IPC.memoryDelete, (_event, idOrQuery: string) =>
+    deleteMemory(idOrQuery),
+  );
+  ipcMain.handle(IPC.memoryClear, () => clearMemories());
 
   // Permission gate: the renderer answers a sensitive-tool prompt.
   ipcMain.on(

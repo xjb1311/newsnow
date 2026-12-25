@@ -1,15 +1,17 @@
-import { useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import {
   User,
   Mic,
   Palette,
   Blocks,
+  Brain,
   Cpu,
   AudioLines,
   AudioWaveform,
   MessageSquare,
   ShieldCheck,
   RotateCcw,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
@@ -19,6 +21,7 @@ import type {
   OpenDexConfig,
   SecretName,
 } from "../../../../main/config/schema";
+import type { MemoryCategory, MemoryItem } from "../../../../main/memory/store";
 import {
   SecretField,
   SegmentedControl,
@@ -587,6 +590,120 @@ function ResetSection({ data, resetConfig }: SectionProps) {
   );
 }
 
+const MEMORY_CATEGORY_LABELS: Record<MemoryCategory, string> = {
+  profile: "个人资料",
+  preference: "偏好",
+  habit: "习惯",
+  goal: "目标",
+  fact: "事实",
+};
+
+function MemorySection() {
+  const [items, setItems] = useState<MemoryItem[]>([]);
+  const [draft, setDraft] = useState("");
+  const [category, setCategory] = useState<MemoryCategory>("fact");
+
+  const reload = () => {
+    window.opendex
+      .listMemories()
+      .then(setItems)
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    reload();
+  }, []);
+
+  const onAdd = async () => {
+    const text = draft.trim();
+    if (!text) return;
+    await window.opendex.addMemory(text, category);
+    setDraft("");
+    reload();
+  };
+
+  const onDelete = async (id: string) => {
+    await window.opendex.deleteMemory(id);
+    reload();
+  };
+
+  const onClear = async () => {
+    await window.opendex.clearMemories();
+    reload();
+  };
+
+  return (
+    <>
+      <div className="text-xs leading-relaxed text-muted-foreground">
+        助手会在日常对话中自动记住你的偏好、习惯、背景与目标，并在每次会话中自然运用（全部仅保存在本机）。你也可以在这里手动添加或删除记忆。
+      </div>
+      <div className="flex flex-col gap-2">
+        <div className="flex gap-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void onAdd();
+            }}
+            placeholder="例如：我平时习惯用中文交流、喜欢简洁直接的回答…"
+            className="flex-1 rounded-lg border border-input bg-card/40 px-3 py-2 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring"
+          />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value as MemoryCategory)}
+            className="rounded-lg border border-input bg-card/40 px-2.5 py-2 text-xs text-foreground outline-none focus:border-ring"
+          >
+            {(Object.keys(MEMORY_CATEGORY_LABELS) as MemoryCategory[]).map((k) => (
+              <option key={k} value={k}>
+                {MEMORY_CATEGORY_LABELS[k]}
+              </option>
+            ))}
+          </select>
+          <Button type="button" disabled={!draft.trim()} onClick={() => void onAdd()}>
+            添加
+          </Button>
+        </div>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+          暂无已保存的记忆。和助手聊天时，它会自动记住你的重要信息。
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-start justify-between gap-3 rounded-lg border border-border bg-card/40 px-3 py-2.5 text-sm"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-foreground/90">{item.content}</span>
+                <span className="text-[11px] text-muted-foreground">
+                  {MEMORY_CATEGORY_LABELS[item.category] ?? item.category}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void onDelete(item.id)}
+                aria-label="删除记忆"
+                title="删除记忆"
+                className="shrink-0 rounded-md p-1 text-muted-foreground transition hover:bg-destructive/15 hover:text-destructive"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          ))}
+          <div className="pt-1">
+            <Button variant="outline" size="sm" onClick={() => void onClear()}>
+              清空全部记忆
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 export interface SettingsSection {
   id: string;
   label: string;
@@ -598,6 +715,7 @@ export interface SettingsSection {
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: "assistant", label: "助手", Icon: User, Component: AssistantSection },
+  { id: "memory", label: "个人记忆", Icon: Brain, Component: MemorySection },
   { id: "voice-mode", label: "语音模式", Icon: AudioWaveform, Component: VoiceModeSection },
   { id: "voice-input", label: "语音输入", Icon: Mic, Component: VoiceInputSection },
   { id: "appearance", label: "外观与主题", Icon: Palette, Component: AppearanceSection },

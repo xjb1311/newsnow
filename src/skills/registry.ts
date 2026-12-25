@@ -4,6 +4,7 @@ import { weatherSkill } from "./weather/skill";
 import { webSearchSkill } from "./web-search/skill";
 import { openSkill } from "./open/skill";
 import { computerSkill } from "./computer/skill";
+import { memorySkill } from "./memory/skill";
 import type { OpenDexConfig } from "../main/config/schema";
 import type { PermissionRequester, Skill, SkillMeta } from "./types";
 
@@ -17,6 +18,7 @@ export const BUILTIN_SKILLS: Skill[] = [
   webSearchSkill,
   openSkill,
   computerSkill,
+  memorySkill,
 ];
 
 /** Renderer-safe metadata, derived from the built-ins (main-process use only;

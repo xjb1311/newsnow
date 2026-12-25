@@ -41,6 +41,11 @@ export const IPC = {
   llmAppleAvailability: "llm:apple-availability",
   llmSubscriptionAvailability: "llm:subscription-availability",
   llmSubscriptionModels: "llm:subscription-models",
+  // Personal memory (local persistent store)
+  memoryList: "memory:list",
+  memoryAdd: "memory:add",
+  memoryDelete: "memory:delete",
+  memoryClear: "memory:clear",
   // main → renderer event: global push-to-talk hotkey pressed
   pushToTalk: "push-to-talk",
   // main → renderer event: global emergency-stop hotkey pressed

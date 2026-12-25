@@ -80,33 +80,37 @@ export interface PromptInputs {
   /** Operating-instruction addenda from enabled skills (non-briefing turns).
    *  Each skill declares its own via `Skill.systemPrompt` — see src/skills. */
   skillPrompts?: string[];
+  /** Formatted persistent personal memories about the user. */
+  memoriesPrompt?: string;
 }
 
 /** Resolve the system prompt for a turn, honouring the configured persona and
- *  greeting mode, plus any enabled-skill operating instructions. */
+ *  greeting mode, plus any enabled-skill operating instructions and memories. */
 export function buildSystemPrompt({
   config,
   briefing,
   skillPrompts = [],
+  memoriesPrompt = "",
 }: PromptInputs): string {
   const persona = buildPersona(config);
   const gender = config.assistant.userGender;
+  const baseParts = [persona, ...(memoriesPrompt ? [memoriesPrompt] : [])];
 
   if (!briefing) {
-    // Append each enabled skill's operating manual (e.g. computer-use).
-    return [persona, ...skillPrompts].join("\n\n---\n\n");
+    // Append each enabled skill's operating manual (e.g. memory, computer-use).
+    return [...baseParts, ...skillPrompts].join("\n\n---\n\n");
   }
 
-  if (config.greeting.mode === "none") return persona;
+  if (config.greeting.mode === "none") return baseParts.join("\n\n---\n\n");
 
   if (config.greeting.mode === "custom") {
     const custom = config.greeting.customPrompt.trim();
     const body = custom || greetingShape(gender);
-    return `${persona}\n\n---\n\n${body}`;
+    return [...baseParts, body].join("\n\n---\n\n");
   }
 
   // "example"
-  return `${persona}\n\n---\n\n${exampleGreeting(gender)}`;
+  return [...baseParts, exampleGreeting(gender)].join("\n\n---\n\n");
 }
 
 // Extra rules for realtime speech-to-speech sessions. Latency punishes rambling
@@ -130,17 +134,25 @@ export interface RealtimePromptInputs {
    *  (non-image skills). Delegated skills' manuals reach the pipeline
    *  sub-agent through the normal chat path instead. */
   skillPrompts?: string[];
+  /** Formatted persistent personal memories about the user. */
+  memoriesPrompt?: string;
 }
 
 /** Session instructions for a realtime speech-to-speech connection: the same
- *  persona as the pipeline, the direct skills' manuals, realtime-specific
+ *  persona as the pipeline, saved memories, direct skills' manuals, realtime-specific
  *  rules, and — when this session opens with a greeting — the briefing brief. */
 export function buildRealtimeInstructions({
   config,
   briefing,
   skillPrompts = [],
+  memoriesPrompt = "",
 }: RealtimePromptInputs): string {
-  const parts = [buildPersona(config), ...skillPrompts, REALTIME_ADDENDUM];
+  const parts = [
+    buildPersona(config),
+    ...(memoriesPrompt ? [memoriesPrompt] : []),
+    ...skillPrompts,
+    REALTIME_ADDENDUM,
+  ];
   const gender = config.assistant.userGender;
 
   if (briefing && config.greeting.mode !== "none") {
