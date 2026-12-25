@@ -1,65 +1,146 @@
-# NewsNow
-![](screenshots/preview-1.png)
+<div align="center">
 
-![](screenshots/preview-2.png)
+<a href="https://getopendex.com/"><img src="build/icon.png" alt="OpenDex" width="128" height="128"></a>
 
-English | [简体中文](README.zh-CN.md)
+# OpenDex
 
-***Elegant reading of real-time and hottest news***
+**A voice-first, open-source AI assistant for your desktop.**
+Wake it, talk to it, and a tool-using agent talks back — in a cinematic interface you choose.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-111?style=flat-square)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platforms-macOS%20·%20Windows%20·%20Linux-111?style=flat-square)](#install)
+[![Electron](https://img.shields.io/badge/Electron-42-111?style=flat-square&logo=electron&logoColor=9FEAF9)](https://www.electronjs.org/)
+[![Vercel AI SDK](https://img.shields.io/badge/Vercel%20AI%20SDK-v6-111?style=flat-square)](https://sdk.vercel.ai/)
+[![Stars](https://img.shields.io/github/stars/wassgha/notjarvis?style=flat-square&color=111)](https://github.com/wassgha/notjarvis/stargazers)
+[![Latest release](https://img.shields.io/github/v/release/wassgha/opendex?label=latest%20release&sort=semver&style=flat-square&color=111)](https://github.com/wassgha/opendex/releases/latest)
+
+<a href="https://getopendex.com/"><img alt="OpenDex — Control your computer with voice" src="screenshots/open-music.png" style="max-width: 90%;" /></a>
+<br/>
+</div>
+
+When you click away, OpenDex collapses into a compact bar that hangs from the top of your screen — flush with the MacBook notch. Stay hands-free while the agent works; summon it back with ⌥Space.
+
+<div align="center">
+
+<a href="https://getopendex.com/"><img alt="Notch mode — compact bar in the MacBook notch" src="screenshots/notch-mode.gif" style="max-width: 60%;" /></a>
+
+</div>
+
+
+## Download
+
+<div align="center">
+
+<a href="https://github.com/wassgha/opendex/releases/latest/download/OpenDex-mac-arm64.dmg"><img src="assets/download/download-macos-arm64.svg" alt="Download for macOS — Apple Silicon" height="48"></a> &nbsp; <a href="https://github.com/wassgha/opendex/releases/latest/download/OpenDex-mac-x64.dmg"><img src="assets/download/download-macos-x64.svg" alt="Download for macOS — Intel" height="48"></a> &nbsp; <a href="https://github.com/wassgha/opendex/releases/latest/download/OpenDex-Setup.exe"><img src="assets/download/download-windows.svg" alt="Download for Windows" height="48"></a> &nbsp; <a href="https://github.com/wassgha/opendex/releases/latest/download/OpenDex-linux.AppImage"><img src="assets/download/download-linux-appimage.svg" alt="Download the AppImage for Linux" height="48"></a>
+</div>
+
+See the [Releases](https://github.com/wassgha/opendex/releases) page.
+
+## What is OpenDex?
+
+OpenDex is a fully open-source, free and customizable voice-first desktop assistant that you simply talk to. Wake it, ask for something, and let it answer or execute tasks on your behale while your own customized UI shows what's happening.
+
+OpenDex is an agentic harness built around voice. It's fully customizable: change its personality, its voice, its UI or its underlaying LLM. Simple settings make it easy to swap the model, the voice, wake/STT engines, theme, greeting, and which skills are enabled.
 
 ## Features
-- Elegant design for a pleasant reading experience, keeping you up-to-date with the latest and hottest news.
-- Supports Github login and data synchronization.
-- Default cache duration is 30 minutes. Logged-in users can force fetch the latest data. However, the scraping interval is adjusted based on the update frequency of the content sources (as fast as every two minutes) to save resources and prevent frequent scraping that could lead to IP bans.
 
-## Deployment
+- 🎙️ **Voice-first, real-time loop** — wake word or hotkey, then speak. Follow-ups work in the same session; say the wake word again to cut it off mid-reply.
+- 🧠 **Bring any model**  — Apple Intelligence on-device (macOS, free), your own OpenAI, Anthropic, or xAI key, or Vercel AI Gateway (one key, many models). A hosted OpenDex plan is on the way.
+- **Can run offline** — Vosk wake word + local Whisper + system TTS are a local-first option. No accounts, no uploads — only the LLM call leaves your machine, and you can skip that too on Apple Silicon.
+- 🔌 **Pluggable voice I/O**  —  Choose between push-to-talk, Vosk, or Web Speech for wake; local Whisper/Vosk, OpenAI, or Web Speech for transcription; ElevenLabs or the OS voice for output or switch to a fully-integrated Realtime stack using OpenAI Realtime or xAI Voice for a more natural conversation
+- 🎨 **Build your own themes** — Jarvis HUD, Talking Dot, or Typing Cursor. Each one is a full interface, not just a skin, and they react to your mic.
+- 🛠️ **Build your own Skills** — the agent can open apps, search the web, and more. Risky actions pause for Allow once / Always / Deny; your choice sticks per skill.
+- **Computer-use (off by default)** — with your OK, it can screenshot the desktop and drive mouse and keyboard. Any vision model works; every action goes through the same permission gate.
+- 🔐 **Secure by design** — API keys are encrypted with your OS keychain and live only 
+in the main process, never in the UI.
 
-If login and caching are not required, you can directly deploy to platforms like Cloudflare Pages or Vercel. Just fork the repository and import it into the respective platform.
+## Themability
 
-For Cloudflare Pages, you need to set the build command to `pnpm run build` and the build output directory to `dist/output/public`.
+OpenDex is fully theamable, you can change anything about the user interface and make it yours.
 
-For login, which involves GitHub OAuth, you only need to [create a GitHub App](https://github.com/settings/applications/new). No special permissions are required. The callback URL should be `https://your-domain.com/api/oauth/github` (replace `your-domain` with your actual domain).
+[![OpenDex — Jarvis HUD theme](screenshots/jarvis.png)](https://getopendex.com/)
 
-After creating the app, you will get a Client ID and Client Secret. Different platforms have different places to set environment variables; refer to the `example.env.server` file. If running locally, rename it to `.env.server` and add the necessary values.
+## Screenshots
 
-```env
-# Github Client ID
-G_CLIENT_ID=
-# Github Client Secret
-G_CLIENT_SECRET=
-# JWT Secret, usually the same as Client Secret
-JWT_SECRET=
-# Initialize database, must be set to true on first run, can be turned off afterward
-INIT_TABLE=true
-# Whether to enable cache
-ENABLE_CACHE=true
+| First-run setup | Minimal "typing cursor" theme |
+| --- | --- |
+| [![Onboarding theme picker](screenshots/hud-selection.png)](https://getopendex.com/) | [![Typing cursor theme](screenshots/typing-cursor.png)](https://getopendex.com/) |
+
+## Build from source
+
+> Requires [Node.js](https://nodejs.org) 20+ and [pnpm](https://pnpm.io).
+
+```bash
+git clone https://github.com/wassgha/opendex.git
+cd opendex
+pnpm install
+pnpm dev            # launches the OpenDex desktop window
 ```
 
-This project primarily supports deployment on Cloudflare Pages and Docker. For Vercel, you need to set up your own database. Supported databases can be found at https://db0.unjs.io/connectors .
+On first launch a short **onboarding wizard** walks you through choosing a model provider, voice, wake/transcription engine, theme, and greeting. Everything is changeable later from the **Settings** gear (⚙).
 
-The Cloudflare D1 database can be used for free. To set it up, go to the Cloudflare Worker control panel and manually create a D1 database. Then, add the `database_id` and `database_name` to the corresponding fields in your `wrangler.toml` file.
+Pick where the thinking happens — every part of the loop can be free/offline:
 
-If you don't have a `wrangler.toml` file, you can rename `example.wrangler.toml` to `wrangler.toml` and modify it with your configuration. The changes will take effect on your next deployment.
+- **Model:** **Apple Intelligence** (on-device, free, no key — macOS only), your own **OpenAI**/**Anthropic**/**xAI** key, or the **Vercel AI Gateway** (one key, any provider).
+- **Voice out:** "System voice" (free) or ElevenLabs (key).
+- **Voice in:** local **Whisper**/**Vosk** (free, offline, one-time model download) or OpenAI Whisper (key).
+- **Wake:** push-to-talk / Vosk (free, offline) or Web Speech (browser).
 
-For Docker deployment. In the project root directory with `docker-compose.yml`, run
+On a Mac with Apple Intelligence enabled, the whole loop (model + speech + voice) runs locally with **no keys at all**.
 
-```sh
-docker compose up
+### Optional `.env` (dev convenience)
+
+Keys are normally entered in-app and stored encrypted. For development you can seed them via `.env` (used only as a fallback):
+
+```bash
+cp .env.local.example .env
 ```
 
-## Development
+| Variable | Purpose |
+| --- | --- |
+| `AI_GATEWAY_API_KEY` | chat via the Vercel AI Gateway |
+| `OPENAI_API_KEY` | chat via OpenAI directly, **and/or** OpenAI Whisper transcription |
+| `ANTHROPIC_API_KEY` | chat via Anthropic (Claude) directly |
+| `XAI_API_KEY` | chat via xAI (Grok) directly |
+| `ELEVENLABS_API_KEY` | ElevenLabs TTS (skip if using the system voice) |
+| `TAVILY_API_KEY` | web-search tool (optional) |
 
-> [!TIP]
-> Node version >= 20
+> The chat provider needs **one** of `AI_GATEWAY_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` / `XAI_API_KEY` — matching the provider you select. Apple Intelligence needs none.
 
-```sh
-corepack enable
-pnpm i
-pnpm dev
-```
+## Skills & permissions
 
-If you want to add data sources, refer to the `shared/sources`, and `server/sources` directories. The project has complete types and a simple structure; feel free to explore.
+The agent's capabilities are **skills** — declarative tool bundles. Sensitive ones run behind a permission gate: when the model wants to act, OpenDex pauses and asks, and your choice (Allow once / Always / Never) is remembered. Built-in skills today: **Open apps & URLs**, and **Control the computer** (screen capture + mouse/keyboard — opt-in, off by default).
+
+> **Computer-use setup (macOS):** enable *Control the computer* in **Settings → Skills & tools**, then grant OpenDex **Screen Recording** and **Accessibility** permission in *System Settings → Privacy & Security* (without them, screenshots come back blank and clicks do nothing). It's powerful — keep the permission on **Ask**, and "Allow once" covers the whole task it's working on.
+
+## Roadmap
+
+- [x] Electron shell + secure agent/TTS-over-IPC
+- [x] Config, onboarding & OS-keychain key storage
+- [x] Full-interface themes (Jarvis HUD · Talking Dot · Typing Cursor)
+- [x] Pluggable wake-word + speech-to-text (incl. free offline Whisper & Vosk)
+- [x] Skills + permission gate *(Open apps & URLs)*
+- [x] Computer-use — screen capture + mouse/keyboard control, gated & opt-in
+- [x] Pluggable model providers — Apple on-device, OpenAI/Anthropic/xAI keys, AI Gateway
+- [x] Signed GitHub releases + auto-update
+- [ ] OpenDex hosted subscription — sign in, no keys, cloud-synced settings & history
+- [ ] More built-in skills (filesystem, maps, timers, etc …)
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `pnpm dev` | run the app with hot reload |
+| `pnpm build` | build main/preload/renderer into `out/` |
+| `pnpm start` | run the built app |
+| `pnpm dist` | package installers (mac/win/linux) via electron-builder |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm smoke:chat [briefing]` | exercise the agent loop without Electron |
+
+## Tech Stack
+
+Electron · electron-vite · React 19 · Tailwind CSS 4 · Vercel AI SDK v6 · ElevenLabs · Vosk · transformers.js (Whisper) — all local speech engines are WASM. The only native module is **nut.js** (computer-use input control); it ships prebuilt N-API binaries per platform.
 
 ## License
 
-[MIT](./LICENSE) © ourongxing
+[MIT](LICENSE) — contributions welcome.

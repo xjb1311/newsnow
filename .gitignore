@@ -1,14 +1,35 @@
-node_modules/
-dist/
-.vercel
-.output
-.vinxi
-.cache
-.data
-.wrangler
-.env
-.env.*
-dev-dist
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# electron-vite build output + electron-builder packages
+/out/
+/dist/
+/release/
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# typescript
 *.tsbuildinfo
-wrangler.toml
-imports.app.d.ts
