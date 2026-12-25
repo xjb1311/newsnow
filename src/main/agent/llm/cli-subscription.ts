@@ -550,77 +550,51 @@ function parseCodexEvent(
 
 /** Extract assistant text from an Antigravity `agy --output-format stream-json` NDJSON line. */
 function parseAntigravityEvent(
-  event: Record<string, unknown>,
+  line: Record<string, unknown>,
   emittedSoFar: string,
 ): {
   delta?: string;
   error?: string;
   usage?: Usage;
 } {
-  const type = typeof event.type === "string" ? event.type : "";
+  const eventName = typeof line.event === "string" ? line.event : "";
 
-  if (type === "error" || event.status === "error") {
-    const errObj = event.error as Record<string, unknown> | string | undefined;
+  if (eventName === "error") {
+    const errObj = line.error as Record<string, unknown> | string | undefined;
     const message =
       typeof errObj === "string"
         ? errObj
         : errObj && typeof errObj === "object"
           ? readString(errObj, "message", "error")
-          : readString(event, "message", "error");
+          : readString(line, "message");
     return { error: message || "Antigravity CLI returned an error" };
   }
 
-  if (type === "step_update") {
-    const stepType = readString(event, "step_type", "stepType");
-    // Only surface assistant text / response steps (skip internal tool/thought logs).
-    if (
-      stepType &&
-      !["text", "response", "assistant", "message", "output", "final_response"].some((k) =>
-        stepType.toLowerCase().includes(k),
-      )
-    ) {
-      return {};
-    }
-    const delta = readString(event, "delta");
-    if (delta) return { delta };
+  if (eventName === "step_update") {
+    const payload = line.step_update as Record<string, unknown> | undefined;
+    if (!payload || payload.step_type !== "agent_response") return {};
 
-    const step = event.step as Record<string, unknown> | undefined;
-    const text =
-      readString(event, "text", "content", "response") ??
-      (step && typeof step === "object"
-        ? readString(step, "text", "content", "response")
-        : undefined);
-    if (text) {
-      if (text.startsWith(emittedSoFar)) {
-        const suffix = text.slice(emittedSoFar.length);
-        return suffix ? { delta: suffix } : {};
-      }
-      if (!emittedSoFar.includes(text)) {
-        return { delta: text };
-      }
-    }
-    return {};
+    const delta = readString(payload, "text_delta");
+    return delta ? { delta } : {};
   }
 
-  if (type === "result" || "response" in event) {
-    const u = event.usage as Record<string, unknown> | undefined;
-    const usage =
-      u && typeof u === "object"
-        ? emptyUsage(
-            readNumber(u, "input_tokens", "inputTokens", "input"),
-            readNumber(u, "output_tokens", "outputTokens", "output"),
-          )
-        : undefined;
+  if (eventName === "result") {
+    const payload = line.result as Record<string, unknown> | undefined;
+    if (!payload) return {};
 
-    const responseText = readString(event, "response", "text", "output");
-    if (responseText) {
-      if (responseText.startsWith(emittedSoFar)) {
-        const suffix = responseText.slice(emittedSoFar.length);
-        return { delta: suffix || undefined, usage };
-      }
-      if (emittedSoFar.length === 0) {
-        return { delta: responseText, usage };
-      }
+    if (payload.status && payload.status !== "SUCCESS") {
+      const message = readString(payload, "error", "message") || `Antigravity CLI failed (${String(payload.status)})`;
+      return { error: message };
+    }
+
+    const u = payload.usage as Record<string, unknown> | undefined;
+    const usage = u
+      ? emptyUsage(readNumber(u, "input_tokens"), readNumber(u, "output_tokens"))
+      : undefined;
+
+    const responseText = readString(payload, "response");
+    if (responseText && emittedSoFar.length === 0) {
+      return { delta: responseText, usage };
     }
     return { usage };
   }
