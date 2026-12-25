@@ -5,12 +5,11 @@
   "private": true,
   "packageManager": "pnpm@10.8.1",
   "author": {
-    "name": "wassgha",
-    "email": "wassgha@gmail.com"
+    "name": "xjb1311"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wassgha/opendex.git"
+    "url": "git+https://github.com/xjb1311/newsnow.git"
   },
   "main": "./out/main/index.js",
   "scripts": {
@@ -20,13 +19,7 @@
     "typecheck": "tsc --noEmit",
     "smoke:chat": "tsx scripts/smoke-chat.ts",
     "smoke:realtime": "tsx scripts/smoke-realtime.ts",
-    "dist": "electron-vite build && electron-builder",
-    "release": "electron-vite build && electron-builder --publish always",
-    "cut:patch": "pnpm version patch -m \"Release v%s\" && git push --follow-tags",
-    "cut:minor": "pnpm version minor -m \"Release v%s\" && git push --follow-tags",
-    "cut:major": "pnpm version major -m \"Release v%s\" && git push --follow-tags",
-    "notes:preview": "tsx scripts/generate-release-notes.ts HEAD \"$(git tag --sort=-v:refname | head -1)\"",
-    "review:pr": "tsx scripts/review-pr.ts origin/main HEAD"
+    "dist": "electron-vite build && electron-builder"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.86",
@@ -78,13 +71,6 @@
       "output": "dist",
       "buildResources": "build"
     },
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "wassgha",
-        "repo": "opendex"
-      }
-    ],
     "files": [
       "out/**/*",
       "package.json"
