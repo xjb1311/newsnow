@@ -81,8 +81,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "wassgha",
-        "repo": "opendex"
+        "owner": "xjb1311",
+        "repo": "newsnow"
       }
     ],
     "files": [
@@ -111,11 +111,10 @@
       ],
       "category": "public.app-category.productivity",
       "artifactName": "${productName}-mac-${arch}.${ext}",
-      "hardenedRuntime": true,
+      "identity": null,
+      "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "entitlements": "build/entitlements.mac.plist",
-      "entitlementsInherit": "build/entitlements.mac.plist",
-      "notarize": true,
+      "notarize": false,
       "extendInfo": {
         "NSMicrophoneUsageDescription": "OpenDex listens to your voice to run agentic commands.",
         "NSCameraUsageDescription": "OpenDex may capture the screen to see and control your desktop."
