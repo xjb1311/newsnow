@@ -527,35 +527,12 @@ function GreetingSection({ data, setConfig }: SectionProps) {
   );
 }
 
-function PrivacySection({ data, setConfig }: SectionProps) {
-  const { config } = data;
+function PrivacySection({ data }: SectionProps) {
   return (
     <>
-      <ToggleRow
-        title="匿名使用数据"
-        description={
-          <>
-            用于改进 OpenDex。绝不上传语音、对话记录、提示词、API 密钥、打开的网址或文件路径。{" "}
-            <a
-              href="https://github.com/wassgha/opendex/blob/main/PRIVACY.md"
-              target="_blank"
-              rel="noreferrer"
-              className="underline hover:text-foreground"
-            >
-              了解更多
-            </a>
-          </>
-        }
-      >
-        <SegmentedControl
-          value={config.analytics.enabled ? "on" : "off"}
-          options={[
-            { value: "on", label: "开启" },
-            { value: "off", label: "关闭" },
-          ]}
-          onChange={(v) => setConfig({ analytics: { enabled: v === "on" } })}
-        />
-      </ToggleRow>
+      <div className="rounded-lg border border-border bg-card/40 p-3 text-xs leading-relaxed text-muted-foreground">
+        已彻底移除所有遥测与匿名统计服务（Google Analytics）。除你主动配置的模型调用及你明确启用的技能外，应用不会向任何第三方服务器回传数据。
+      </div>
       <div className="text-xs text-muted-foreground">
         {data.encryptionAvailable
           ? "API 密钥已通过系统钥匙串加密保存。"
