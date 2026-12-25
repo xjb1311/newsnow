@@ -76,6 +76,10 @@ function escapeRegExp(s: string): string {
 
 function buildWakeRegex(word: string): RegExp {
   const cleaned = word.trim() || "dex";
+  // `\b` only matches ASCII word characters; skip it for Chinese/non-ASCII wake words.
+  if (/[^\x00-\x7f]/.test(cleaned)) {
+    return new RegExp(escapeRegExp(cleaned), "i");
+  }
   return new RegExp(`\\b${escapeRegExp(cleaned)}\\b`, "i");
 }
 
@@ -131,6 +135,8 @@ export interface UseDexOptions {
   sttProvider: SttProvider;
   /** transformers.js Whisper model id (local STT). */
   whisperModel: string;
+  /** Language hint for Web Speech recognition ("zh-CN" or "en-US"). */
+  speechLang?: string;
   /** Whether a proactive greeting fires on the first wake. */
   greetingEnabled: boolean;
   /** Which speech engine to use for spoken output. */
@@ -447,7 +453,7 @@ export function useDex(options: UseDexOptions): UseDexResult {
         const rec = createRecognition({
           continuous: true,
           interimResults: true,
-          lang: "en-US",
+          lang: optionsRef.current.speechLang || "zh-CN",
         });
         if (rec) {
           handle.engine = {
@@ -1065,7 +1071,7 @@ export function useDex(options: UseDexOptions): UseDexResult {
         const rec = createRecognition({
           continuous: true,
           interimResults: true,
-          lang: "en-US",
+          lang: optionsRef.current.speechLang || "zh-CN",
         });
         if (!rec) {
           setStatus("unsupported");
@@ -1242,7 +1248,7 @@ export function useDex(options: UseDexOptions): UseDexResult {
       const rec = createRecognition({
         continuous: false,
         interimResults: true,
-        lang: "en-US",
+        lang: optionsRef.current.speechLang || "zh-CN",
       });
       if (!rec) {
         setStatus("unsupported");

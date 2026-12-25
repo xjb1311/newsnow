@@ -38,7 +38,7 @@ function getPipeline(model: string, onProgress?: ModelProgress) {
         }
         const pct = total > 0 ? Math.min(100, (loaded / total) * 100) : 0;
         onProgress?.({
-          label: `Downloading voice model… ${Math.round(pct)}%`,
+          label: `正在下载语音模型… ${Math.round(pct)}%`,
           progress: pct,
         });
       },

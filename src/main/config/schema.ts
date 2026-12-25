@@ -96,8 +96,11 @@ export interface OpenDexConfig {
     wakeMode: WakeMode;
     /** Which engine transcribes the captured command (pipeline mode). */
     sttProvider: SttProvider;
-    /** transformers.js Whisper model id (local STT). */
+    /** transformers.js Whisper model id (local STT). Multilingual models
+     *  (without `.en`) support both Chinese and English. */
     whisperModel: string;
+    /** Language hint for Web Speech recognition ("zh-CN" or "en-US"). */
+    speechLang: string;
   };
   appearance: {
     /** Voice-visualization theme id (used from the themes phase onward). */
@@ -172,10 +175,11 @@ export const DEFAULT_CONFIG: OpenDexConfig = {
     idleDisconnectSec: 10,
   },
   voiceInput: {
-    // Free, offline defaults: Vosk wake word + local Whisper transcription.
+    // Free, offline defaults: Vosk wake word + multilingual local Whisper (Chinese & English).
     wakeMode: "vosk",
     sttProvider: "whisper-local",
-    whisperModel: "Xenova/whisper-base.en",
+    whisperModel: "Xenova/whisper-base",
+    speechLang: "zh-CN",
   },
   appearance: { theme: "editorial", showToolActivity: true },
   // `Alt+Space` reads as ⌥Space on macOS (low-conflict). On Windows Alt+Space

@@ -48,14 +48,27 @@ export class SystemSpeechEngine implements SpeechEngine {
     this.opts = opts;
   }
 
-  private pickVoice(): SpeechSynthesisVoice | null {
+  private pickVoice(text: string): { voice: SpeechSynthesisVoice | null; lang: string } {
     const voices = window.speechSynthesis.getVoices();
+    const isChinese = /[\u4e00-\u9fff]/.test(text);
+    const targetPrefix = isChinese ? "zh" : "en";
+    const fallbackLang = isChinese ? "zh-CN" : "en-US";
+
     if (this.opts.voiceURI) {
       const match = voices.find((v) => v.voiceURI === this.opts.voiceURI);
-      if (match) return match;
+      // Use the user's explicit voice if it matches the utterance language
+      // (or if no language-specific voice is installed).
+      if (match && match.lang?.toLowerCase().startsWith(targetPrefix)) {
+        return { voice: match, lang: match.lang };
+      }
+      const langVoice = voices.find((v) => v.lang?.toLowerCase().startsWith(targetPrefix));
+      if (langVoice) return { voice: langVoice, lang: langVoice.lang };
+      if (match) return { voice: match, lang: match.lang || fallbackLang };
     }
-    // Prefer an English voice if no explicit choice.
-    return voices.find((v) => v.lang?.startsWith("en")) ?? voices[0] ?? null;
+
+    const langVoice = voices.find((v) => v.lang?.toLowerCase().startsWith(targetPrefix));
+    if (langVoice) return { voice: langVoice, lang: langVoice.lang };
+    return { voice: voices[0] ?? null, lang: fallbackLang };
   }
 
   enqueue(text: string) {
@@ -64,11 +77,9 @@ export class SystemSpeechEngine implements SpeechEngine {
     this.stopped = false;
 
     const utterance = new SpeechSynthesisUtterance(trimmed);
-    const voice = this.pickVoice();
-    if (voice) {
-      utterance.voice = voice;
-      utterance.lang = voice.lang;
-    }
+    const { voice, lang } = this.pickVoice(trimmed);
+    if (voice) utterance.voice = voice;
+    utterance.lang = lang;
     utterance.rate = this.opts.rate;
     utterance.pitch = this.opts.pitch;
 

@@ -224,15 +224,31 @@ function VoiceInputSection({ data, setConfig, setSecret }: SectionProps) {
           {config.voiceInput.sttProvider === "whisper-local" && (
             <SelectField
               label="Whisper 模型"
-              hint="模型越大识别越准确，但下载体积更大、CPU 推理更慢。"
+              hint="多语言模型支持中英文自动识别；模型越大识别越准确，但下载体积更大、CPU 推理更慢。"
               value={config.voiceInput.whisperModel}
               options={[
-                { value: "Xenova/whisper-tiny.en", label: "tiny.en（约 75MB）" },
-                { value: "Xenova/whisper-base.en", label: "base.en（约 145MB）" },
-                { value: "Xenova/whisper-small.en", label: "small.en（约 480MB）" },
+                { value: "Xenova/whisper-tiny", label: "tiny 多语言（中英文，约 75MB）" },
+                { value: "Xenova/whisper-base", label: "base 多语言（中英文，约 145MB，推荐）" },
+                { value: "Xenova/whisper-small", label: "small 多语言（中英文，约 480MB）" },
+                { value: "Xenova/whisper-base.en", label: "base.en（仅英文，约 145MB）" },
               ]}
               onChange={(v) =>
                 setConfig({ voiceInput: { ...config.voiceInput, whisperModel: v } })
+              }
+            />
+          )}
+          {(config.voiceInput.wakeMode === "webspeech" ||
+            config.voiceInput.sttProvider === "webspeech") && (
+            <SelectField
+              label="Web Speech 识别语言"
+              hint="中文（zh-CN）模式同时支持识别常见英文词汇；纯英文对话可切换为 en-US。"
+              value={config.voiceInput.speechLang ?? "zh-CN"}
+              options={[
+                { value: "zh-CN", label: "中文 / 中英混合 (zh-CN)" },
+                { value: "en-US", label: "English (en-US)" },
+              ]}
+              onChange={(v) =>
+                setConfig({ voiceInput: { ...config.voiceInput, speechLang: v } })
               }
             />
           )}
