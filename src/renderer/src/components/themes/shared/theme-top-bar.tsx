@@ -58,11 +58,11 @@ export function ThemeTopBar({
             size="icon-sm"
             onClick={onToggleMute}
             aria-pressed={isMuted}
-            aria-label={isMuted ? "Resume listening" : "Stand by (stop listening)"}
+            aria-label={isMuted ? "恢复聆听" : "待机（暂停聆听）"}
             title={
               isMuted
-                ? "On standby — click to resume listening"
-                : "Listening — click to stand by"
+                ? "待机中 — 点击恢复聆听"
+                : "聆听中 — 点击进入待机"
             }
             className="rounded-full bg-dex-surface/70 text-muted-foreground backdrop-blur hover:text-foreground"
           >
@@ -74,8 +74,8 @@ export function ThemeTopBar({
             variant="outline"
             size="icon-sm"
             onClick={onNewConversation}
-            aria-label="New conversation"
-            title="New conversation"
+            aria-label="新对话"
+            title="新对话"
             className="rounded-full bg-dex-surface/70 text-muted-foreground backdrop-blur hover:text-foreground"
           >
             <SquarePen />
@@ -86,8 +86,8 @@ export function ThemeTopBar({
             variant="outline"
             size="icon-sm"
             onClick={onMinimize}
-            aria-label="Minimize to notch"
-            title="Minimize to notch"
+            aria-label="最小化到顶部灵动条"
+            title="最小化到顶部灵动条"
             className="rounded-full bg-dex-surface/70 text-muted-foreground backdrop-blur hover:text-foreground"
           >
             <Minimize2 />
@@ -97,7 +97,8 @@ export function ThemeTopBar({
           variant="outline"
           size="icon-sm"
           onClick={onOpenSettings}
-          aria-label="Settings"
+          aria-label="设置"
+          title="设置"
           className="rounded-full bg-dex-surface/70 text-muted-foreground backdrop-blur hover:text-foreground"
         >
           <Settings />

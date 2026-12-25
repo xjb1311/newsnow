@@ -14,7 +14,7 @@ export function SettingsApp() {
   if (loading || !data) {
     return (
       <div className="flex flex-1 items-center justify-center bg-background text-muted-foreground">
-        <div className="font-mono text-xs uppercase tracking-[0.4em]">Settings</div>
+        <div className="font-mono text-xs tracking-[0.4em]">设置</div>
       </div>
     );
   }
@@ -32,7 +32,7 @@ export function SettingsApp() {
       {/* Sidebar */}
       <nav className="flex w-52 shrink-0 flex-col gap-1 border-r border-border bg-card/30 p-3">
         <div className="px-2 py-3 text-sm font-semibold tracking-tight text-foreground">
-          Settings
+          设置
         </div>
         {visibleSections.map((s) => {
           const selected = s.id === section.id;

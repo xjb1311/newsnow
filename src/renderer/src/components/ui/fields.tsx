@@ -129,7 +129,7 @@ export function SecretField({
         <div className="flex items-center justify-between rounded-lg border border-input bg-card/40 px-3 py-2">
           <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-            Saved
+            已保存
           </span>
           <div className="flex gap-3">
             <button
@@ -137,14 +137,14 @@ export function SecretField({
               onClick={() => setEditing(true)}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
-              Replace
+              更换
             </button>
             <button
               type="button"
               onClick={() => onSave("")}
               className="text-xs text-destructive/80 hover:text-destructive"
             >
-              Clear
+              清除
             </button>
           </div>
         </div>
@@ -159,7 +159,7 @@ export function SecretField({
           type="password"
           className={inputClass}
           value={value}
-          placeholder="Paste key…"
+          placeholder="粘贴密钥…"
           onChange={(e) => setValue(e.target.value)}
         />
         <Button
@@ -171,7 +171,7 @@ export function SecretField({
             setEditing(false);
           }}
         >
-          Save
+          保存
         </Button>
       </div>
     </Field>

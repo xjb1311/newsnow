@@ -6,13 +6,17 @@ import type { OpenDexConfig } from "../../config/schema";
 import {
   checkSubscriptionAvailability,
   createCliSubscriptionModel,
+  listSubscriptionModels,
   type SubscriptionAvailability,
+  type SubscriptionModelsResult,
   type SubscriptionProvider,
 } from "./cli-subscription";
 
 export {
   checkSubscriptionAvailability,
+  listSubscriptionModels,
   type SubscriptionAvailability,
+  type SubscriptionModelsResult,
   type SubscriptionProvider,
 };
 

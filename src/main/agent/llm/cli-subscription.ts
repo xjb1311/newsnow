@@ -1,9 +1,10 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { accessSync, constants, existsSync } from "node:fs";
+import { accessSync, constants, existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import type { LanguageModel } from "ai";
+import type { ModelOption } from "../../config/llm-providers";
 
 export type SubscriptionProvider = "chatgpt" | "antigravity";
 
@@ -13,6 +14,11 @@ export interface SubscriptionAvailability {
   authenticated?: boolean;
   binaryPath?: string;
   reason?: string;
+}
+
+export interface SubscriptionModelsResult {
+  models: ModelOption[];
+  error?: string;
 }
 
 type LanguageModelV3 = Extract<LanguageModel, { specificationVersion: "v3" }>;
@@ -106,7 +112,7 @@ export async function checkSubscriptionAvailability(
         available: false,
         installed: false,
         reason:
-          "Codex CLI (codex) not found. Install it and run `codex login` to sign in with your ChatGPT subscription.",
+          "未找到 Codex CLI（codex）。请先安装并在终端运行 `codex login` 登录 ChatGPT 订阅账号。",
       };
     }
     const codexHome = process.env.CODEX_HOME || join(homedir(), ".codex");
@@ -118,7 +124,7 @@ export async function checkSubscriptionAvailability(
       binaryPath,
       reason: hasAuthFile
         ? undefined
-        : "Codex CLI found. If you haven't signed in yet, run `codex login` in your terminal.",
+        : "已检测到 Codex CLI。如尚未登录，请在终端运行 `codex login` 完成登录。",
     };
   }
 
@@ -128,13 +134,193 @@ export async function checkSubscriptionAvailability(
       available: false,
       installed: false,
       reason:
-        "Antigravity CLI (agy) not found. Install it and sign in with your Google account to use your Antigravity subscription.",
+        "未找到 Antigravity CLI（agy）。请先安装并登录你的 Google 账号以使用 Antigravity 订阅。",
     };
   }
   return {
     available: true,
     installed: true,
     binaryPath,
+  };
+}
+
+function runCliCapture(
+  binaryPath: string,
+  args: string[],
+  timeoutMs = 8000,
+): Promise<{ ok: boolean; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    execFile(
+      binaryPath,
+      args,
+      { timeout: timeoutMs, maxBuffer: 4 * 1024 * 1024, env: process.env },
+      (err, stdout, stderr) => {
+        resolve({
+          ok: !err,
+          stdout: typeof stdout === "string" ? stdout : "",
+          stderr: typeof stderr === "string" ? stderr : "",
+        });
+      },
+    );
+  });
+}
+
+function dedupeModels(items: ModelOption[]): ModelOption[] {
+  const seen = new Set<string>();
+  const out: ModelOption[] = [];
+  for (const item of items) {
+    const id = item.id.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, label: item.label.trim() || id });
+  }
+  return out;
+}
+
+function parseModelsFromJson(raw: string): ModelOption[] {
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    const list = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === "object"
+        ? ((parsed as Record<string, unknown>).models ??
+          (parsed as Record<string, unknown>).data ??
+          (parsed as Record<string, unknown>).items)
+        : null;
+    if (!Array.isArray(list)) return [];
+
+    const out: ModelOption[] = [];
+    for (const entry of list) {
+      if (typeof entry === "string" && entry.trim()) {
+        out.push({ id: entry.trim(), label: entry.trim() });
+        continue;
+      }
+      if (!entry || typeof entry !== "object") continue;
+      const rec = entry as Record<string, unknown>;
+      if (rec.visibility === "hide" || rec.hidden === true) continue;
+      const id = readString(rec, "slug", "id", "model", "name");
+      if (!id) continue;
+      const displayName = readString(rec, "display_name", "displayName", "label", "title", "name");
+      const label =
+        displayName && displayName !== id ? `${displayName} (${id})` : id;
+      out.push({ id, label });
+    }
+    return dedupeModels(out);
+  } catch {
+    return [];
+  }
+}
+
+function parseModelsFromText(raw: string): ModelOption[] {
+  const noAnsi = raw.replace(/\u001b\[[0-9;]*m/g, "");
+  const out: ModelOption[] = [];
+  for (const rawLine of noAnsi.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    // Skip table headers / decorative separators / prompts.
+    if (
+      /^[-=─│┌┐└┘]+$/.test(line) ||
+      /^(MODEL|SLUG|ID|AVAILABLE|NAME)\b/i.test(line)
+    ) {
+      continue;
+    }
+    // Match lines like: "gemini-3.8-flash-high   Gemini 3.8 Flash (High)"
+    // or bullet/prefix lines like "* gemini-3.8-flash-high - Gemini 3.8 Flash"
+    const cleaned = line.replace(/^[*•\-]\s+/, "");
+    const match = cleaned.match(/^([a-zA-Z0-9][a-zA-Z0-9._:/-]*)(?:\s{2,}|\t|\s+[-–—]\s+|\s+)(.*)$/);
+    if (match) {
+      const id = match[1];
+      const rest = match[2]?.trim();
+      if (!id || id.length < 3 || !/[a-zA-Z]/.test(id)) continue;
+      const label = rest && rest !== id ? `${rest} (${id})` : id;
+      out.push({ id, label });
+    } else if (/^[a-zA-Z0-9][a-zA-Z0-9._:/-]{2,}$/.test(cleaned)) {
+      out.push({ id: cleaned, label: cleaned });
+    }
+  }
+  return dedupeModels(out);
+}
+
+/**
+ * Dynamically fetch the real models available to the user's local subscription
+ * account (never returns hardcoded presets).
+ */
+export async function listSubscriptionModels(
+  provider: SubscriptionProvider,
+): Promise<SubscriptionModelsResult> {
+  if (provider === "antigravity") {
+    const binaryPath = findCliBinary("agy");
+    if (!binaryPath) {
+      return { models: [], error: "未检测到 Antigravity CLI（agy）。" };
+    }
+
+    // Try JSON output first, then fall back to plain `agy models`.
+    const jsonRun = await runCliCapture(binaryPath, ["models", "--json"]);
+    if (jsonRun.ok && jsonRun.stdout.trim()) {
+      const models = parseModelsFromJson(jsonRun.stdout);
+      if (models.length > 0) return { models };
+    }
+
+    const textRun = await runCliCapture(binaryPath, ["models"]);
+    if (textRun.stdout.trim()) {
+      const fromJson = parseModelsFromJson(textRun.stdout);
+      if (fromJson.length > 0) return { models: fromJson };
+      const fromText = parseModelsFromText(textRun.stdout);
+      if (fromText.length > 0) return { models: fromText };
+    }
+
+    const errLine = textRun.stderr.trim().split("\n")[0];
+    return {
+      models: [],
+      error: errLine || "未能从 `agy models` 获取到可用模型，请确认已完成登录。",
+    };
+  }
+
+  // ChatGPT subscription via Codex CLI.
+  const binaryPath = findCliBinary("codex");
+  if (!binaryPath) {
+    return { models: [], error: "未检测到 Codex CLI（codex）。" };
+  }
+
+  const codexHome = process.env.CODEX_HOME || join(homedir(), ".codex");
+  const cachePath = join(codexHome, "models_cache.json");
+  if (existsSync(cachePath)) {
+    try {
+      const models = parseModelsFromJson(readFileSync(cachePath, "utf8"));
+      if (models.length > 0) return { models };
+    } catch {
+      // Fall through to CLI probes.
+    }
+  }
+
+  // Try `codex models list --json` / `codex models list` on newer Codex CLIs.
+  for (const args of [["models", "list", "--json"], ["models", "list"]]) {
+    const res = await runCliCapture(binaryPath, args);
+    if (res.ok && res.stdout.trim()) {
+      const fromJson = parseModelsFromJson(res.stdout);
+      if (fromJson.length > 0) return { models: fromJson };
+      const fromText = parseModelsFromText(res.stdout);
+      if (fromText.length > 0) return { models: fromText };
+    }
+  }
+
+  // Fallback: read the user's configured default model from ~/.codex/config.toml.
+  const configTomlPath = join(codexHome, "config.toml");
+  if (existsSync(configTomlPath)) {
+    try {
+      const content = readFileSync(configTomlPath, "utf8");
+      const m = content.match(/^\s*model\s*=\s*["']([^"']+)["']/m);
+      if (m?.[1]) {
+        return { models: [{ id: m[1], label: m[1] }] };
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return {
+    models: [],
+    error: "未读取到 Codex 模型缓存，请先运行一次 `codex` 完成登录或手动输入模型 ID。",
   };
 }
 

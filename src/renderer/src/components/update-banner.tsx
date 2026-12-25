@@ -25,13 +25,13 @@ export function UpdateBanner() {
   const label = (() => {
     switch (status.state) {
       case "available":
-        return `Downloading update${status.version ? ` ${status.version}` : ""}…`;
+        return `正在下载更新${status.version ? ` ${status.version}` : ""}…`;
       case "downloading":
-        return `Downloading update… ${status.percent ?? 0}%`;
+        return `正在下载更新… ${status.percent ?? 0}%`;
       case "downloaded":
-        return `Update${status.version ? ` ${status.version}` : ""} ready — restart to apply`;
+        return `更新${status.version ? ` ${status.version}` : ""}已就绪 — 重启以应用`;
       case "error":
-        return `Update failed: ${status.message ?? "unknown error"}`;
+        return `更新失败：${status.message ?? "未知错误"}`;
     }
   })();
 
@@ -55,7 +55,7 @@ export function UpdateBanner() {
         <button
           type="button"
           onClick={() => setStatus(null)}
-          aria-label="Dismiss"
+          aria-label="关闭"
           className="text-foreground/40 transition-colors hover:text-foreground/80"
         >
           ✕

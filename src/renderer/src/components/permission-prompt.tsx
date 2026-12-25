@@ -25,8 +25,8 @@ export function PermissionPrompt({
   return (
     <div className="flex h-screen w-screen flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-popover p-6 text-popover-foreground shadow-2xl">
       <div className="flex flex-col gap-1.5">
-        <div className="font-mono text-[10px] uppercase tracking-[0.35em] text-muted-foreground">
-          Permission required
+        <div className="font-mono text-[10px] tracking-[0.35em] text-muted-foreground">
+          需要权限
         </div>
         <div className="text-lg font-semibold leading-none tracking-tight">
           {request.label}
@@ -37,19 +37,19 @@ export function PermissionPrompt({
         {request.detail}
       </p>
       <p className="text-xs text-muted-foreground">
-        OpenDex wants to perform this action. Allow it?
+        OpenDex 正在请求执行此操作，是否允许？
       </p>
 
       <div className="mt-auto grid grid-cols-2 gap-2">
-        <Button onClick={() => onRespond("allow_once")}>Allow once</Button>
+        <Button onClick={() => onRespond("allow_once")}>仅本次允许</Button>
         <Button variant="secondary" onClick={() => onRespond("always")}>
-          Always allow
+          始终允许
         </Button>
         <Button variant="outline" onClick={() => onRespond("deny")}>
-          Deny
+          拒绝
         </Button>
         <Button variant="destructive" onClick={() => onRespond("never")}>
-          Never
+          永不允许
         </Button>
       </div>
     </div>

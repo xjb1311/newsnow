@@ -37,9 +37,10 @@ export const IPC = {
   settingsOpen: "settings:open",
   // STT
   transcribe: "stt:transcribe",
-  // LLM: probe Apple on-device & CLI subscription availability (for the provider picker)
+  // LLM: probe Apple on-device & CLI subscription availability/models (for the provider picker)
   llmAppleAvailability: "llm:apple-availability",
   llmSubscriptionAvailability: "llm:subscription-availability",
+  llmSubscriptionModels: "llm:subscription-models",
   // main → renderer event: global push-to-talk hotkey pressed
   pushToTalk: "push-to-talk",
   // main → renderer event: global emergency-stop hotkey pressed

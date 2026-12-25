@@ -59,14 +59,14 @@ export function TextComposer({
         onKeyDown={(e) => {
           if (e.key === "Escape") close();
         }}
-        placeholder="Type a message…"
+        placeholder="输入消息…"
         className="h-8 min-w-0 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0"
       />
       <Button
         type="submit"
         size="icon-sm"
         disabled={!value.trim()}
-        aria-label="Send"
+        aria-label="发送"
         className="shrink-0 rounded-full"
       >
         <Send />

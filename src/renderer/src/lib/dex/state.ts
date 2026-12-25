@@ -16,13 +16,13 @@ export interface TranscriptTurn {
 }
 
 export const STATUS_LABELS: Record<DexStatus, string> = {
-  idle: "Initialising…",
-  listening_wake: "Standing by…",
-  active_listening: "Listening…",
-  follow_up_listening: "Anything else, sir?",
-  thinking: "Thinking…",
-  speaking: "Speaking…",
-  muted: "Muted",
-  error: "Something went wrong",
-  unsupported: "Voice not supported in this browser",
+  idle: "正在初始化…",
+  listening_wake: "待命中…",
+  active_listening: "正在聆听…",
+  follow_up_listening: "还有什么需要帮忙的吗？",
+  thinking: "思考中…",
+  speaking: "播报中…",
+  muted: "已静音",
+  error: "出了点问题",
+  unsupported: "当前环境不支持语音识别",
 };

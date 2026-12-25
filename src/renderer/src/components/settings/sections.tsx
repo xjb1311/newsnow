@@ -73,33 +73,33 @@ function AssistantSection({ data, setConfig }: SectionProps) {
   return (
     <>
       <TextField
-        label="Name"
-        hint="How the assistant refers to itself."
+        label="名称"
+        hint="助手称呼自己的名字。"
         value={config.assistant.name}
         onChange={(v) => setConfig({ assistant: { name: v } })}
       />
       <SelectField
-        label="How it should address you"
-        hint="Controls honorifics. Choose neutral to avoid “sir” / “ma’am” entirely."
+        label="对你的称呼"
+        hint="控制敬称方式。选择「中性」则不使用任何性别敬称。"
         value={config.assistant.userGender}
         options={[
-          { value: "unspecified", label: "Neutral — no honorific" },
-          { value: "male", label: "“Sir”" },
-          { value: "female", label: "“Ma’am”" },
+          { value: "unspecified", label: "中性 — 不使用敬称" },
+          { value: "male", label: "“先生”" },
+          { value: "female", label: "“女士”" },
         ]}
         onChange={(v) => setConfig({ assistant: { userGender: v } })}
       />
       <TextField
-        label="Wake word"
-        hint="Used by the Web Speech wake mode."
+        label="唤醒词"
+        hint="用于 Web Speech 唤醒模式。"
         value={config.assistant.wakeWord}
         onChange={(v) => setConfig({ assistant: { wakeWord: v } })}
       />
       <TextArea
-        label="Personality (custom system prompt)"
-        hint="Replaces the built-in persona. The spoken-output rules (short replies, no markdown, etc.) and your address preference are always kept. Leave blank for the default."
+        label="人格设定（自定义系统提示词）"
+        hint="替换内置人格。语音输出规范（简洁回复、无 Markdown 等）及称呼偏好始终保留。留空则使用默认设定。"
         value={config.assistant.persona}
-        placeholder="e.g. You are Dex, a warm, concise, no-nonsense assistant who keeps things casual and gets to the point."
+        placeholder="例如：你是 Dex，一个温暖、简洁、直截了当的桌面语音助手。"
         onChange={(v) => setConfig({ assistant: { persona: v } })}
       />
     </>
@@ -114,26 +114,26 @@ function VoiceModeSection({ data, setConfig, setSecret }: SectionProps) {
       <SegmentedControl
         value={config.voice.mode}
         options={[
-          { value: "pipeline", label: "Pipeline" },
-          { value: "realtime", label: "Realtime voice" },
+          { value: "pipeline", label: "经典流水线" },
+          { value: "realtime", label: "实时语音" },
         ]}
         onChange={(v) => setConfig({ voice: { mode: v } })}
       />
       <div className="text-xs text-muted-foreground">
         {config.voice.mode === "pipeline"
-          ? "Separate wake word, transcription, language model, and voice — with free, offline options for each."
-          : "One speech-to-speech model handles listening, thinking, and speaking. Most natural voice and fastest turns; needs a Vercel AI Gateway key. Sessions are capped at twenty-five minutes and reconnect on the wake word. Screen control still runs through your language model."}
+          ? "独立的唤醒词、语音识别、语言模型和语音合成 — 每个环节都提供免费离线选项。"
+          : "单一语音对语音模型同时负责聆听、思考与播报，交互最自然、延迟最低；需要 Vercel AI Gateway 密钥。单次会话最长 25 分钟，唤醒词可无缝重连。桌面控制仍由你的语言模型执行。"}
       </div>
       {config.voice.mode === "realtime" && (
         <>
           <SecretField
-            label="Vercel AI Gateway key"
-            hint="Realtime sessions connect through the gateway. Same key as the gateway LLM provider."
+            label="Vercel AI Gateway 密钥"
+            hint="实时语音会话通过 Gateway 连接，与 Gateway 模型服务商共用同一密钥。"
             present={secrets.AI_GATEWAY_API_KEY}
             onSave={(v) => setSecret("AI_GATEWAY_API_KEY", v)}
           />
           <SelectField
-            label="Realtime model"
+            label="实时模型"
             value={config.realtime.model}
             options={REALTIME_MODELS.map((m) => ({ value: m.id, label: m.label }))}
             hint={modelMeta?.blurb}
@@ -151,21 +151,21 @@ function VoiceModeSection({ data, setConfig, setSecret }: SectionProps) {
           />
           {modelMeta && modelMeta.voices.length > 0 && (
             <SelectField
-              label="Voice"
+              label="音色"
               value={config.realtime.voice}
               options={modelMeta.voices.map((v) => ({ value: v.id, label: v.label }))}
               onChange={(v) => setConfig({ realtime: { ...config.realtime, voice: v } })}
             />
           )}
           <SelectField
-            label="Hang up after silence"
-            hint="How long a session stays connected with nobody talking before it drops back to the wake word. Sessions bill by the minute — shorter saves money."
+            label="静默自动挂断"
+            hint="无人说话时保持连接的时间，超时后自动回到唤醒词待机。实时会话按分钟计费，较短时间更省费用。"
             value={String(config.realtime.idleDisconnectSec)}
             options={[
-              { value: "10", label: "10 seconds" },
-              { value: "30", label: "30 seconds" },
-              { value: "60", label: "1 minute" },
-              { value: "180", label: "3 minutes" },
+              { value: "10", label: "10 秒" },
+              { value: "30", label: "30 秒" },
+              { value: "60", label: "1 分钟" },
+              { value: "180", label: "3 分钟" },
             ]}
             onChange={(v) =>
               setConfig({ realtime: { ...config.realtime, idleDisconnectSec: Number(v) } })
@@ -183,17 +183,17 @@ function VoiceInputSection({ data, setConfig, setSecret }: SectionProps) {
   return (
     <>
       <SelectField
-        label="How to start listening"
+        label="如何开始聆听"
         hint={
           realtimeActive
-            ? "In realtime voice mode this is what connects a session."
-            : "Push-to-talk and Vosk work without any paid key."
+            ? "在实时语音模式下，此选项用于触发并建立会话。"
+            : "按键说话和 Vosk 均无需付费密钥。"
         }
         value={config.voiceInput.wakeMode}
         options={[
-          { value: "manual", label: "Push to talk (click / ⌘⇧Space)" },
-          { value: "vosk", label: "Wake word (Vosk — free, offline)" },
-          { value: "webspeech", label: "Wake word (Web Speech — browser)" },
+          { value: "manual", label: "按键说话（点击 / ⌘⇧Space）" },
+          { value: "vosk", label: "唤醒词（Vosk — 免费离线）" },
+          { value: "webspeech", label: "唤醒词（Web Speech — 浏览器）" },
         ]}
         onChange={(v) => setConfig({ voiceInput: { ...config.voiceInput, wakeMode: v } })}
       />
@@ -202,34 +202,34 @@ function VoiceInputSection({ data, setConfig, setSecret }: SectionProps) {
       {!realtimeActive && (
         <>
           <SelectField
-            label="Transcription (speech-to-text)"
-            hint="Whisper-local and Vosk-local are free and offline (one-time model download)."
+            label="语音转文字（STT）"
+            hint="本地 Whisper 与本地 Vosk 免费且离线（首次需下载模型）。"
             value={config.voiceInput.sttProvider}
             options={[
-              { value: "whisper-local", label: "Local Whisper (free, offline)" },
-              { value: "vosk-local", label: "Local Vosk (free, offline, fast)" },
-              { value: "openai", label: "OpenAI Whisper (cloud)" },
-              { value: "webspeech", label: "Web Speech (browser)" },
+              { value: "whisper-local", label: "本地 Whisper（免费离线）" },
+              { value: "vosk-local", label: "本地 Vosk（免费离线、快速）" },
+              { value: "openai", label: "OpenAI Whisper（云端）" },
+              { value: "webspeech", label: "Web Speech（浏览器）" },
             ]}
             onChange={(v) => setConfig({ voiceInput: { ...config.voiceInput, sttProvider: v } })}
           />
           {config.voiceInput.sttProvider === "openai" && (
             <SecretField
-              label="OpenAI API key"
-              hint="Used in the main process to transcribe captured audio."
+              label="OpenAI API Key"
+              hint="在主进程中用于将录音转为文字。"
               present={secrets.OPENAI_API_KEY}
               onSave={(v) => setSecret("OPENAI_API_KEY", v)}
             />
           )}
           {config.voiceInput.sttProvider === "whisper-local" && (
             <SelectField
-              label="Whisper model"
-              hint="Bigger = more accurate but larger download + slower on CPU."
+              label="Whisper 模型"
+              hint="模型越大识别越准确，但下载体积更大、CPU 推理更慢。"
               value={config.voiceInput.whisperModel}
               options={[
-                { value: "Xenova/whisper-tiny.en", label: "tiny.en (~75MB)" },
-                { value: "Xenova/whisper-base.en", label: "base.en (~145MB)" },
-                { value: "Xenova/whisper-small.en", label: "small.en (~480MB)" },
+                { value: "Xenova/whisper-tiny.en", label: "tiny.en（约 75MB）" },
+                { value: "Xenova/whisper-base.en", label: "base.en（约 145MB）" },
+                { value: "Xenova/whisper-small.en", label: "small.en（约 480MB）" },
               ]}
               onChange={(v) =>
                 setConfig({ voiceInput: { ...config.voiceInput, whisperModel: v } })
@@ -251,21 +251,21 @@ function AppearanceSection({ data, setConfig }: SectionProps) {
         onChange={(id) => setConfig({ appearance: { theme: id } })}
       />
       <ToggleRow
-        title="Tool activity hints"
-        description="Show what the assistant is doing (each tool it calls) in the floating overlay as it works."
+        title="工具活动提示"
+        description="助手执行任务时，在顶部悬浮层实时显示正在调用的工具。"
       >
         <SegmentedControl
           value={config.appearance.showToolActivity ? "on" : "off"}
           options={[
-            { value: "on", label: "On" },
-            { value: "off", label: "Off" },
+            { value: "on", label: "开启" },
+            { value: "off", label: "关闭" },
           ]}
           onChange={(v) => setConfig({ appearance: { showToolActivity: v === "on" } })}
         />
       </ToggleRow>
       <HotkeyField
-        label="Summon hotkey"
-        hint="Global shortcut to show / hide OpenDex from anywhere (Spotlight-style)."
+        label="呼出快捷键"
+        hint="在任意界面显示 / 隐藏 OpenDex 的全局快捷键（类似 Spotlight）。"
         value={config.hotkeys.summon}
         onChange={(accelerator) => setConfig({ hotkeys: { summon: accelerator } })}
       />
@@ -321,7 +321,7 @@ function HotkeyField({
         onKeyDown={capturing ? onKeyDown : undefined}
         className="min-w-[160px] rounded-md border border-input bg-dex-surface/60 px-3 py-1.5 text-center font-mono text-xs text-foreground/90 outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {capturing ? "Press a key combination…" : value}
+        {capturing ? "请按下组合键…" : value}
       </button>
     </div>
   );
@@ -342,8 +342,8 @@ function SkillsSection({ data, setConfig }: SectionProps) {
               <SegmentedControl
                 value={enabled ? "on" : "off"}
                 options={[
-                  { value: "on", label: "On" },
-                  { value: "off", label: "Off" },
+                  { value: "on", label: "开启" },
+                  { value: "off", label: "关闭" },
                 ]}
                 onChange={(v) =>
                   setConfig({
@@ -357,12 +357,12 @@ function SkillsSection({ data, setConfig }: SectionProps) {
             </ToggleRow>
             {enabled && skill.sensitive && (
               <SelectField
-                label="Permission"
+                label="执行权限"
                 value={permission}
                 options={[
-                  { value: "ask", label: "Ask each time" },
-                  { value: "always", label: "Always allow" },
-                  { value: "never", label: "Never allow" },
+                  { value: "ask", label: "每次询问" },
+                  { value: "always", label: "始终允许" },
+                  { value: "never", label: "永不允许" },
                 ]}
                 onChange={(v) =>
                   setConfig({
@@ -376,14 +376,14 @@ function SkillsSection({ data, setConfig }: SectionProps) {
             )}
             {enabled && skill.id === "computer" && (
               <ToggleRow
-                title="Animate cursor"
-                description="Move the pointer smoothly so you can follow along. Turn off for the fastest actions (instant jumps)."
+                title="光标移动动画"
+                description="平滑移动鼠标指针以便观察操作过程；关闭则瞬间跳转以获得最快速度。"
               >
                 <SegmentedControl
                   value={config.computer.animateCursor ? "on" : "off"}
                   options={[
-                    { value: "on", label: "On" },
-                    { value: "off", label: "Off" },
+                    { value: "on", label: "开启" },
+                    { value: "off", label: "关闭" },
                   ]}
                   onChange={(v) =>
                     setConfig({ computer: { animateCursor: v === "on" } })
@@ -420,8 +420,8 @@ function ModelSection({ data, setConfig, setSecret }: SectionProps) {
         subscriptions={subscriptions}
       />
       <SecretField
-        label="Tavily API key (web search)"
-        hint="Optional — enables the web-search tool."
+        label="Tavily API Key（网页搜索）"
+        hint="可选 — 启用网页搜索工具。"
         present={secrets.TAVILY_API_KEY}
         onSave={(v) => setSecret("TAVILY_API_KEY", v)}
       />
@@ -438,27 +438,27 @@ function TtsSection({ data, setConfig, setSecret }: SectionProps) {
         value={config.tts.engine}
         options={[
           { value: "elevenlabs", label: "ElevenLabs" },
-          { value: "system", label: "System voice" },
+          { value: "system", label: "系统语音" },
         ]}
         onChange={(v) => setConfig({ tts: { engine: v } })}
       />
       {config.tts.engine === "elevenlabs" ? (
         <>
           <SecretField
-            label="ElevenLabs API key"
+            label="ElevenLabs API Key"
             present={secrets.ELEVENLABS_API_KEY}
             onSave={(v) => setSecret("ELEVENLABS_API_KEY", v)}
           />
           <TextField
             label="Voice ID"
-            hint="From your ElevenLabs voice library."
+            hint="来自你的 ElevenLabs 音色库。"
             value={config.tts.elevenLabs.voiceId}
             onChange={(v) =>
               setConfig({ tts: { elevenLabs: { ...config.tts.elevenLabs, voiceId: v } } })
             }
           />
           <TextField
-            label="Model"
+            label="模型"
             value={config.tts.elevenLabs.modelId}
             onChange={(v) =>
               setConfig({ tts: { elevenLabs: { ...config.tts.elevenLabs, modelId: v } } })
@@ -467,11 +467,11 @@ function TtsSection({ data, setConfig, setSecret }: SectionProps) {
         </>
       ) : (
         <SelectField
-          label="System voice"
-          hint={voices.length ? undefined : "Loading available voices…"}
+          label="系统语音"
+          hint={voices.length ? undefined : "正在加载可用语音…"}
           value={config.tts.system.voiceURI ?? ""}
           options={[
-            { value: "", label: "Default" },
+            { value: "", label: "系统默认" },
             ...voices.map((v) => ({ value: v.voiceURI, label: v.label })),
           ]}
           onChange={(v) =>
@@ -488,22 +488,22 @@ function GreetingSection({ data, setConfig }: SectionProps) {
   return (
     <>
       <SelectField
-        label="Proactive greeting"
-        hint="What the assistant says the first time you wake it."
+        label="主动问候"
+        hint="首次唤醒助手时播报的开场白。"
         value={config.greeting.mode}
         options={[
-          { value: "example", label: "Example briefing (demo)" },
-          { value: "custom", label: "Custom prompt" },
-          { value: "none", label: "None — just listen" },
+          { value: "example", label: "示例简报（演示）" },
+          { value: "custom", label: "自定义提示词" },
+          { value: "none", label: "无 — 直接聆听" },
         ]}
         onChange={(v) => setConfig({ greeting: { ...config.greeting, mode: v } })}
       />
       {config.greeting.mode === "custom" && (
         <TextArea
-          label="Custom greeting prompt"
-          hint="Instructions for the spoken greeting. Include any data you want it to reference."
+          label="自定义问候提示词"
+          hint="用于生成开场语音问候的指令，可包含希望参考的上下文。"
           value={config.greeting.customPrompt}
-          placeholder="e.g. Greet me, summarise my calendar for today, and suggest what to focus on…"
+          placeholder="例如：向我问好，总结今日日程，并给出重点工作建议…"
           onChange={(v) => setConfig({ greeting: { ...config.greeting, customPrompt: v } })}
         />
       )}
@@ -516,18 +516,17 @@ function PrivacySection({ data, setConfig }: SectionProps) {
   return (
     <>
       <ToggleRow
-        title="Anonymous usage data"
+        title="匿名使用数据"
         description={
           <>
-            Helps improve OpenDex. Never sends voice, transcripts, prompts, API
-            keys, opened URLs, or file paths.{" "}
+            用于改进 OpenDex。绝不上传语音、对话记录、提示词、API 密钥、打开的网址或文件路径。{" "}
             <a
               href="https://github.com/wassgha/opendex/blob/main/PRIVACY.md"
               target="_blank"
               rel="noreferrer"
               className="underline hover:text-foreground"
             >
-              Learn more
+              了解更多
             </a>
           </>
         }
@@ -535,16 +534,16 @@ function PrivacySection({ data, setConfig }: SectionProps) {
         <SegmentedControl
           value={config.analytics.enabled ? "on" : "off"}
           options={[
-            { value: "on", label: "On" },
-            { value: "off", label: "Off" },
+            { value: "on", label: "开启" },
+            { value: "off", label: "关闭" },
           ]}
           onChange={(v) => setConfig({ analytics: { enabled: v === "on" } })}
         />
       </ToggleRow>
       <div className="text-xs text-muted-foreground">
         {data.encryptionAvailable
-          ? "API keys are encrypted with your OS keychain."
-          : "Warning: OS keychain unavailable — API keys are stored obfuscated, not encrypted."}
+          ? "API 密钥已通过系统钥匙串加密保存。"
+          : "警告：系统钥匙串不可用 — API 密钥仅以混淆方式存储，未加密。"}
       </div>
     </>
   );
@@ -567,30 +566,27 @@ function ResetSection({ data, resetConfig }: SectionProps) {
   return (
     <>
       <div className="text-sm text-muted-foreground">
-        Restore every setting to its defaults and re-run first-time onboarding.
-        This clears your assistant name, theme, voice, model, and skill choices
-        {data.encryptionAvailable
-          ? ", and removes any API keys saved in the app"
-          : ""}
-        . This can’t be undone.
+        将所有设置恢复为默认值并重新运行首次引导。此操作会清除助手名称、主题、语音、模型和技能配置
+        {data.encryptionAvailable ? "，并移除应用内保存的所有 API 密钥" : ""}
+        ，且无法撤销。
       </div>
       {confirming ? (
         <div className="flex items-center gap-2">
           <Button variant="destructive" onClick={onReset} disabled={busy}>
-            {busy ? "Resetting…" : "Yes, reset everything"}
+            {busy ? "正在重置…" : "确认重置全部设置"}
           </Button>
           <Button
             variant="outline"
             onClick={() => setConfirming(false)}
             disabled={busy}
           >
-            Cancel
+            取消
           </Button>
         </div>
       ) : (
         <div>
           <Button variant="destructive" onClick={() => setConfirming(true)}>
-            Reset to defaults
+            恢复默认设置
           </Button>
         </div>
       )}
@@ -608,21 +604,21 @@ export interface SettingsSection {
 }
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
-  { id: "assistant", label: "Assistant", Icon: User, Component: AssistantSection },
-  { id: "voice-mode", label: "Voice mode", Icon: AudioWaveform, Component: VoiceModeSection },
-  { id: "voice-input", label: "Voice input", Icon: Mic, Component: VoiceInputSection },
-  { id: "appearance", label: "Appearance", Icon: Palette, Component: AppearanceSection },
-  { id: "skills", label: "Skills & tools", Icon: Blocks, Component: SkillsSection },
-  { id: "model", label: "Language model", Icon: Cpu, Component: ModelSection },
+  { id: "assistant", label: "助手", Icon: User, Component: AssistantSection },
+  { id: "voice-mode", label: "语音模式", Icon: AudioWaveform, Component: VoiceModeSection },
+  { id: "voice-input", label: "语音输入", Icon: Mic, Component: VoiceInputSection },
+  { id: "appearance", label: "外观与主题", Icon: Palette, Component: AppearanceSection },
+  { id: "skills", label: "技能与工具", Icon: Blocks, Component: SkillsSection },
+  { id: "model", label: "语言模型", Icon: Cpu, Component: ModelSection },
   {
     id: "tts",
-    label: "Voice (TTS)",
+    label: "语音播报 (TTS)",
     Icon: AudioLines,
     Component: TtsSection,
     // The realtime model speaks with its own voice — the TTS engine is unused.
     hidden: (data) => data.config.voice.mode === "realtime",
   },
-  { id: "greeting", label: "Greeting", Icon: MessageSquare, Component: GreetingSection },
-  { id: "privacy", label: "Privacy", Icon: ShieldCheck, Component: PrivacySection },
-  { id: "reset", label: "Reset", Icon: RotateCcw, Component: ResetSection },
+  { id: "greeting", label: "开场问候", Icon: MessageSquare, Component: GreetingSection },
+  { id: "privacy", label: "隐私与安全", Icon: ShieldCheck, Component: PrivacySection },
+  { id: "reset", label: "重置", Icon: RotateCcw, Component: ResetSection },
 ];

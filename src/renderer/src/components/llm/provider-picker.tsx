@@ -25,6 +25,7 @@ import {
   LLM_PROVIDERS,
   getProviderMeta,
   type LlmProviderMeta,
+  type ModelOption,
 } from "../../../../main/config/llm-providers";
 import { SecretField, SelectField, TextField } from "../ui/fields";
 
@@ -42,7 +43,7 @@ const PROVIDER_ICON: Record<LlmProvider, LucideIcon> = {
 
 const CUSTOM = "__custom__";
 
-/** First curated model for a provider, or "" when it has none (apple/opendex). */
+/** First curated model for a provider, or "" when models are loaded dynamically. */
 export function defaultModelFor(id: LlmProvider): string {
   return getProviderMeta(id)?.models[0]?.id ?? "";
 }
@@ -80,8 +81,7 @@ export function isProviderReady(
   if (!meta || meta.comingSoon) return false;
   if (meta.auth === "none") return provider === "apple" ? apple.available : true;
   if (isSubscriptionProvider(provider)) {
-    const cliReady = subscriptions ? subscriptions[provider].available : true;
-    return Boolean(cliReady && data.config.llm.model);
+    return subscriptions ? subscriptions[provider].available : true;
   }
   if (meta.auth === "account") return false;
   // key auth: needs the secret present and a model chosen.
@@ -92,7 +92,7 @@ export function useAppleAvailability(): AppleState {
   const [state, setState] = useState<AppleState>({ loading: true, available: false });
   useEffect(() => {
     if (window.opendex.platform !== "darwin") {
-      setState({ loading: false, available: false, reason: "Requires macOS on Apple Silicon" });
+      setState({ loading: false, available: false, reason: "需要搭载 Apple Silicon 的 macOS" });
       return;
     }
     let active = true;
@@ -102,7 +102,7 @@ export function useAppleAvailability(): AppleState {
       .catch(
         () =>
           active &&
-          setState({ loading: false, available: false, reason: "Apple Intelligence is unavailable" }),
+          setState({ loading: false, available: false, reason: "Apple 智能当前不可用" }),
       );
     return () => {
       active = false;
@@ -138,7 +138,7 @@ export function useSubscriptionAvailability(): SubscriptionStates {
             loading: false,
             available: false,
             installed: false,
-            reason: "Could not check Codex CLI availability.",
+            reason: "无法检测 Codex CLI 状态。",
           }),
       );
 
@@ -152,7 +152,7 @@ export function useSubscriptionAvailability(): SubscriptionStates {
             loading: false,
             available: false,
             installed: false,
-            reason: "Could not check Antigravity CLI availability.",
+            reason: "无法检测 Antigravity CLI 状态。",
           }),
       );
 
@@ -167,10 +167,7 @@ export function useSubscriptionAvailability(): SubscriptionStates {
 }
 
 /**
- * The language-model provider chooser, shared by onboarding and Settings. The
- * caller owns which provider is "selected" (so onboarding can start with none
- * chosen — no default). Selecting a provider writes `llm.provider` and resets
- * `llm.model` to that provider's default.
+ * The language-model provider chooser, shared by onboarding and Settings.
  */
 export function ProviderPicker({
   data,
@@ -194,10 +191,6 @@ export function ProviderPicker({
   const providers = LLM_PROVIDERS.filter((p) => !(p.id === "apple" && !isMac));
   const meta = selected ? getProviderMeta(selected) : undefined;
 
-  // When the user picks a configurable provider, reveal its model/key section.
-  // Only scroll on an actual change (not on mount — so opening Settings, where a
-  // provider is already selected, doesn't jump; also StrictMode-safe). `nearest`
-  // nudges just the scroll container, never outer ancestors/the sidebar.
   const configRef = useRef<HTMLDivElement>(null);
   const prevSelected = useRef(selected);
   useEffect(() => {
@@ -260,24 +253,22 @@ function ProviderCard({
   const subState =
     subscriptions && isSubscriptionProvider(meta.id) ? subscriptions[meta.id] : undefined;
 
-  // Short, tag-style chip on the right (the full reason goes in the body, in
-  // sentence case, so it never shouts or overflows the chip).
   const chip = meta.comingSoon
-    ? "Coming soon"
+    ? "即将推出"
     : meta.id === "apple"
       ? apple.loading
-        ? "Checking…"
+        ? "检测中…"
         : apple.available
-          ? "Free"
-          : "Unavailable"
+          ? "免费"
+          : "不可用"
       : isSubscriptionProvider(meta.id)
         ? subState?.loading
-          ? "Checking…"
+          ? "检测中…"
           : subState?.available
-            ? "Subscription"
-            : "Setup needed"
+            ? "订阅"
+            : "需要配置"
         : meta.id === "gateway"
-          ? "Advanced"
+          ? "高级"
           : undefined;
 
   const body = appleUnavailable && apple.reason ? apple.reason : meta.blurb;
@@ -310,7 +301,7 @@ function ProviderCard({
         <span className="flex items-center gap-2">
           <span className="truncate text-sm font-medium text-foreground/90">{meta.label}</span>
           {chip && (
-            <span className="shrink-0 rounded-full border border-border bg-background/60 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="shrink-0 rounded-full border border-border bg-background/60 px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
               {chip}
             </span>
           )}
@@ -343,20 +334,69 @@ function ProviderConfig({
   subscriptions?: SubscriptionStates;
 }) {
   const model = data.config.llm.model;
-  const knownModel = meta.models.some((m) => m.id === model);
-  // Track "custom id" mode locally so picking Custom doesn't immediately wipe
-  // the field. Recompute on provider change AND when the model becomes known —
-  // selecting a provider sets its default model via an async config write, and
-  // until that lands the (stale) model looks unknown; without this the picker
-  // would stay stuck on "Custom…" instead of settling on the default model.
-  const [custom, setCustom] = useState(meta.models.length > 0 && !knownModel);
-  useEffect(() => {
-    setCustom(meta.models.length > 0 && !knownModel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta.id, knownModel]);
+  const subProvider: SubscriptionProvider | null = isSubscriptionProvider(meta.id)
+    ? meta.id
+    : null;
+  const isSub = subProvider !== null;
+  const subState = subscriptions && subProvider ? subscriptions[subProvider] : undefined;
 
-  const subState =
-    subscriptions && isSubscriptionProvider(meta.id) ? subscriptions[meta.id] : undefined;
+  const [dynamicModels, setDynamicModels] = useState<ModelOption[]>([]);
+  const [modelsLoading, setModelsLoading] = useState(false);
+  const [modelsError, setModelsError] = useState<string | undefined>(undefined);
+
+  const fetchSubscriptionModels = useCallback(
+    (providerId: SubscriptionProvider) => {
+      let active = true;
+      setModelsLoading(true);
+      setModelsError(undefined);
+      window.opendex
+        .subscriptionModels(providerId)
+        .then((res) => {
+          if (!active) return;
+          setDynamicModels(res.models);
+          setModelsError(res.error);
+          setModelsLoading(false);
+          // If the user hasn't picked a model yet (or still has "default"), auto-select the first real model.
+          if (res.models.length > 0 && (!data.config.llm.model || data.config.llm.model === "default")) {
+            setConfig({ llm: { provider: providerId, model: res.models[0].id } });
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          setDynamicModels([]);
+          setModelsError("获取真实模型列表失败，请确认 CLI 已登录。");
+          setModelsLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [setConfig],
+  );
+
+  useEffect(() => {
+    if (!subProvider) {
+      setDynamicModels([]);
+      setModelsLoading(false);
+      setModelsError(undefined);
+      return;
+    }
+    return fetchSubscriptionModels(subProvider);
+  }, [subProvider, fetchSubscriptionModels]);
+
+  const effectiveModels = isSub ? dynamicModels : meta.models;
+  const knownModel = effectiveModels.some((m) => m.id === model);
+  const [custom, setCustom] = useState(effectiveModels.length > 0 && !knownModel);
+
+  useEffect(() => {
+    setCustom(effectiveModels.length > 0 && Boolean(model) && !knownModel);
+  }, [meta.id, knownModel, effectiveModels.length, model]);
+
+  const handleRefresh = () => {
+    subscriptions?.refresh();
+    if (subProvider) fetchSubscriptionModels(subProvider);
+  };
 
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-3">
@@ -364,16 +404,62 @@ function ProviderConfig({
         <p className="text-xs text-muted-foreground">
           {apple.available
             ? meta.note
-            : apple.reason ?? "Apple Intelligence is unavailable on this device."}
+            : apple.reason ?? "此设备不支持 Apple 智能。"}
         </p>
-      ) : meta.models.length > 0 ? (
+      ) : isSub ? (
+        modelsLoading ? (
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-card/40 px-3 py-2.5 text-xs text-muted-foreground">
+            <RefreshCw className="size-3.5 animate-spin" />
+            <span>正在从本地 {meta.id === "chatgpt" ? "Codex CLI" : "Antigravity CLI"} 获取可用模型…</span>
+          </div>
+        ) : effectiveModels.length > 0 ? (
+          <>
+            <SelectField
+              label="模型"
+              value={custom ? CUSTOM : model || effectiveModels[0].id}
+              options={[
+                ...effectiveModels.map((m) => ({ value: m.id, label: m.label })),
+                { value: CUSTOM, label: "自定义…" },
+              ]}
+              onChange={(v) => {
+                if (v === CUSTOM) {
+                  setCustom(true);
+                } else {
+                  setCustom(false);
+                  setConfig({ llm: { provider: meta.id, model: v } });
+                }
+              }}
+            />
+            {custom && (
+              <TextField
+                label="自定义模型 ID"
+                hint={
+                  meta.id === "antigravity"
+                    ? "填写 Antigravity 模型标识（可在终端运行 agy models 查看）。"
+                    : "填写当前订阅账号支持的精确模型 ID。"
+                }
+                value={model}
+                onChange={(v) => setConfig({ llm: { provider: meta.id, model: v } })}
+              />
+            )}
+          </>
+        ) : (
+          <TextField
+            label="模型 ID（留空则使用账号默认模型）"
+            hint={modelsError ?? "未获取到实时模型列表，可点击下方「重新检测」或直接输入模型 ID。"}
+            value={model === "default" ? "" : model}
+            placeholder="留空使用订阅默认模型"
+            onChange={(v) => setConfig({ llm: { provider: meta.id, model: v.trim() } })}
+          />
+        )
+      ) : effectiveModels.length > 0 ? (
         <>
           <SelectField
-            label="Model"
+            label="模型"
             value={custom ? CUSTOM : model}
             options={[
-              ...meta.models.map((m) => ({ value: m.id, label: m.label })),
-              { value: CUSTOM, label: "Custom…" },
+              ...effectiveModels.map((m) => ({ value: m.id, label: m.label })),
+              { value: CUSTOM, label: "自定义…" },
             ]}
             onChange={(v) => {
               if (v === CUSTOM) {
@@ -386,13 +472,11 @@ function ProviderConfig({
           />
           {custom && (
             <TextField
-              label="Custom model id"
+              label="自定义模型 ID"
               hint={
                 meta.id === "gateway"
-                  ? "Provider/model form, e.g. anthropic/claude-sonnet-4-6."
-                  : meta.id === "antigravity"
-                    ? "Exact Antigravity model slug (run `agy models` to list available models)."
-                    : "Exact model id for this provider."
+                  ? "使用 provider/model 格式，例如 anthropic/claude-sonnet-4-6。"
+                  : "填写该服务商对应的精确模型 ID。"
               }
               value={model}
               onChange={(v) => setConfig({ llm: { provider: meta.id, model: v } })}
@@ -401,7 +485,7 @@ function ProviderConfig({
         </>
       ) : null}
 
-      {isSubscriptionProvider(meta.id) && (
+      {isSub && (
         <div className="flex flex-col gap-2 rounded-lg border border-border bg-card/50 p-3 text-xs">
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-2 font-medium text-foreground/90">
@@ -415,22 +499,22 @@ function ProviderConfig({
                 }`}
               />
               {subState?.loading
-                ? "Checking local CLI…"
+                ? "正在检测本地 CLI…"
                 : subState?.available
-                  ? `${meta.id === "chatgpt" ? "Codex CLI" : "Antigravity CLI"} ready`
-                  : `${meta.id === "chatgpt" ? "Codex CLI" : "Antigravity CLI"} not detected`}
+                  ? `${meta.id === "chatgpt" ? "Codex CLI" : "Antigravity CLI"} 已就绪`
+                  : `未检测到 ${meta.id === "chatgpt" ? "Codex CLI" : "Antigravity CLI"}`}
             </span>
-            {subscriptions && (
-              <button
-                type="button"
-                onClick={subscriptions.refresh}
-                disabled={subState?.loading}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-background/60 px-2 py-1 text-[11px] text-muted-foreground transition hover:text-foreground disabled:opacity-50"
-              >
-                <RefreshCw className={`size-3 ${subState?.loading ? "animate-spin" : ""}`} />
-                Re-check
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={subState?.loading || modelsLoading}
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-background/60 px-2 py-1 text-[11px] text-muted-foreground transition hover:text-foreground disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`size-3 ${subState?.loading || modelsLoading ? "animate-spin" : ""}`}
+              />
+              重新检测
+            </button>
           </div>
           <p className="leading-relaxed text-muted-foreground">
             {subState?.reason ?? meta.note}
@@ -443,7 +527,7 @@ function ProviderConfig({
                   rel="noreferrer"
                   className="underline hover:text-foreground"
                 >
-                  Setup guide →
+                  安装与登录指南 →
                 </a>
               </>
             )}
@@ -453,17 +537,17 @@ function ProviderConfig({
 
       {meta.auth === "key" && meta.secretName && (
         <SecretField
-          label={`${meta.label} API key`}
+          label={`${meta.label} API Key`}
           hint={
             meta.keyUrl ? (
               <>
-                Required to think and reply.{" "}
+                用于模型思考与回复。{" "}
                 <a href={meta.keyUrl} target="_blank" rel="noreferrer" className="underline hover:text-foreground">
-                  Get a key →
+                  获取密钥 →
                 </a>
               </>
             ) : (
-              "Required to think and reply."
+              "用于模型思考与回复。"
             )
           }
           present={data.secrets[meta.secretName]}

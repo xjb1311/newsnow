@@ -24,6 +24,7 @@ import type {
 } from "../main/config/schema";
 import type {
   SubscriptionAvailability,
+  SubscriptionModelsResult,
   SubscriptionProvider,
 } from "../main/agent/llm/cli-subscription";
 
@@ -201,6 +202,13 @@ const opendex = {
     provider: SubscriptionProvider,
   ): Promise<SubscriptionAvailability> {
     return ipcRenderer.invoke(IPC.llmSubscriptionAvailability, provider);
+  },
+
+  /** Dynamically fetch real models available to the local subscription CLI. */
+  subscriptionModels(
+    provider: SubscriptionProvider,
+  ): Promise<SubscriptionModelsResult> {
+    return ipcRenderer.invoke(IPC.llmSubscriptionModels, provider);
   },
 
   /** Subscribe to the global push-to-talk hotkey. Returns an unsubscribe fn. */

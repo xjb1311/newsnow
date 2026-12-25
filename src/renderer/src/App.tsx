@@ -136,7 +136,7 @@ function MainExperience({ data }: { data: PublicConfig }) {
         <div className="fixed inset-x-0 top-16 z-30 flex justify-center">
           <div className="flex items-center gap-3 rounded-full border border-border bg-dex-surface/85 px-5 py-2 text-sm text-foreground/80 backdrop-blur">
             <span className="h-2 w-2 animate-pulse rounded-full bg-foreground" />
-            {dex.loadingModel.label || "Loading voice model…"}
+            {dex.loadingModel.label || "正在加载语音模型…"}
           </div>
         </div>
       )}
@@ -148,15 +148,14 @@ function MainExperience({ data }: { data: PublicConfig }) {
           type="button"
           onClick={dex.unlockAudio}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-background/90 backdrop-blur-sm text-foreground"
-          aria-label="Tap to enable audio"
+          aria-label="点击启用音频"
         >
-          <div className="font-mono text-xs uppercase tracking-[0.4em] text-muted-foreground">
-            Audio paused
+          <div className="font-mono text-xs tracking-[0.4em] text-muted-foreground">
+            音频已暂停
           </div>
-          <div className="text-2xl font-light">Tap anywhere to enable audio</div>
+          <div className="text-2xl font-light">点击任意位置启用音频</div>
           <div className="max-w-sm text-center text-xs text-muted-foreground">
-            Audio playback needs a single interaction to start. Once enabled,
-            OpenDex will speak automatically from here on.
+            音频播放需要一次交互来启动。启用后，OpenDex 将自动开始语音播报。
           </div>
         </button>
       )}

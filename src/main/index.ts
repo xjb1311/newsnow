@@ -26,6 +26,7 @@ import {
   resolveModel,
   checkAppleAvailability,
   checkSubscriptionAvailability,
+  listSubscriptionModels,
   type SubscriptionProvider,
 } from "./agent/llm/resolve-model";
 import { buildRealtimeInstructions, buildSystemPrompt } from "./agent/system-prompt";
@@ -744,6 +745,10 @@ function registerIpc() {
   ipcMain.handle(
     IPC.llmSubscriptionAvailability,
     (_event, provider: SubscriptionProvider) => checkSubscriptionAvailability(provider),
+  );
+  ipcMain.handle(
+    IPC.llmSubscriptionModels,
+    (_event, provider: SubscriptionProvider) => listSubscriptionModels(provider),
   );
 
   // Permission gate: the renderer answers a sensitive-tool prompt.

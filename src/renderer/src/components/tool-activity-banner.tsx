@@ -18,11 +18,11 @@ export function StopControl({ onStop }: { onStop: () => void }) {
       <button
         type="button"
         onClick={onStop}
-        title="Stop the assistant"
+        title="停止助手"
         className="titlebar-no-drag pointer-events-auto flex items-center gap-2 rounded-full border border-destructive/40 bg-destructive/30 px-4 py-1.5 text-sm font-medium text-destructive-foreground shadow-lg backdrop-blur transition hover:bg-destructive/25"
       >
         <span className="h-2.5 w-2.5 rounded-[2px] bg-destructive" aria-hidden />
-        Stop
+        停止
         <kbd className="rounded bg-foreground/10 px-1.5 py-0.5 text-[10px] font-normal text-destructive-foreground/70">
           {STOP_HINT}
         </kbd>
